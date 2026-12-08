@@ -36,12 +36,47 @@ from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
 def env(name, default):
     """Settings from the environment: WHETNOTES_<name>, or the old CHECKLISTS_<name>."""
     return os.environ.get("WHETNOTES_" + name, os.environ.get("CHECKLISTS_" + name, default))
 
 
+IS_MAC = sys.platform == "darwin"
+IS_WIN = sys.platform == "win32"
+FROZEN = bool(getattr(sys, "frozen", False))        # the packaged app (PyInstaller), not the script
+APP_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))   # index.html and vendor/
+
+
+def documents_dir():
+    if IS_WIN:
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:   # My Documents, even if moved
+                return Path(buf.value)
+        except Exception:
+            pass
+    docs = Path.home() / "Documents"
+    return docs if docs.is_dir() else Path.home()
+
+
+def data_home():
+    """Where checklists, notes and settings.json live. The script keeps them beside itself.
+    The packaged app can't (its folder is replaced on update, and on a Mac it is inside the .app),
+    so it uses a 'Whetnotes data' folder beside the program if there is one (portable use),
+    otherwise Documents/Whetnotes."""
+    if "WHETNOTES_HOME" in os.environ:
+        return Path(os.environ["WHETNOTES_HOME"])
+    if not FROZEN:
+        return APP_DIR
+    exe_dir = Path(sys.executable).resolve().parent
+    for parent in (exe_dir, *exe_dir.parents[:3]):    # on a Mac the program is deep inside Whetnotes.app
+        if (parent / "Whetnotes data").is_dir():
+            return parent / "Whetnotes data"
+    return documents_dir() / "Whetnotes"
+
+
+HERE = data_home()
 PORT = int(env("PORT", "8767"))
 LIST_DIR = Path(env("DIR", HERE / "checklists"))
 NOTES_DIR = Path(env("NOTES_DIR", HERE / "notes"))
@@ -49,8 +84,6 @@ TEMPLATE_DIR = Path(env("TEMPLATES_DIR", HERE / "templates"))
 CAL_DIR = Path(env("CAL_DIR", HERE / "calendars"))
 ARCHIVE_DIR = LIST_DIR / "_archive"
 SETTINGS_FILE = Path(env("SETTINGS", HERE / "settings.json"))
-IS_MAC = sys.platform == "darwin"
-IS_WIN = sys.platform == "win32"
 
 
 def default_state_dir():
@@ -89,7 +122,7 @@ FOLDERS = {"lists": LIST_DIR, "notes": NOTES_DIR, "templates": TEMPLATE_DIR, "ca
 FALLBACK_NAMES = {"lists": "Checklist", "notes": "Note", "templates": "Template", "calendars": "Term dates", "archive": "Checklist"}
 KEEP_BACKUPS = 20          # per checklist
 MAX_BODY = 16 * 1024 * 1024  # room for a pasted screenshot
-VENDOR_DIR = HERE / "vendor"   # KaTeX and highlight.js, kept here so maths and code work offline
+VENDOR_DIR = APP_DIR / "vendor"   # KaTeX and highlight.js, kept here so maths and code work offline
 ATTACH_DIR = NOTES_DIR / "attachments"
 NOTE_TPL_DIR = NOTES_DIR / "_templates"
 CARDS_FILE = NOTES_DIR / "_flashcards.json"
@@ -1314,7 +1347,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.route()
         if path == "/":
-            self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            self.send(200, (APP_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/ping":
             self.send(200, {"app": "whetnotes"})
         elif path.startswith("/vendor/"):
@@ -1509,6 +1542,13 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 status, out = vault_action(data)
             self.send(status, out)
+            return
+        if path == "/api/quit":                         # browser mode (Linux, or no pywebview): there is no tray to quit from
+            if SHELL:
+                self.send(409, {"error": "Quit from the tray or the window"})
+                return
+            self.send(200, {"ok": True})
+            threading.Timer(0.4, os._exit, [0]).start()
             return
         if path == "/api/show":                         # a second launch brings this window back
             if SHELL:
@@ -2000,7 +2040,7 @@ class Reminders:
             pass
 
     def native(self):
-        return IS_MAC or bool(SHELL and getattr(SHELL, "tray", None) and getattr(SHELL.tray, "HAS_NOTIFICATION", True))
+        return IS_MAC or (not IS_WIN and bool(shutil.which("notify-send"))) or bool(SHELL and getattr(SHELL, "tray", None) and getattr(SHELL.tray, "HAS_NOTIFICATION", True))
 
     def send(self, title, message):
         if IS_MAC:                     # Notification Centre, through AppleScript
@@ -2008,6 +2048,12 @@ class Reminders:
                 q = lambda v: '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
                 subprocess.run(["osascript", "-e", f"display notification {q(message[:250])} with title {q(title[:60])}"],
                                capture_output=True, timeout=10)
+                return
+            except (OSError, subprocess.SubprocessError):
+                pass
+        if not IS_WIN and not IS_MAC and shutil.which("notify-send"):   # Linux desktops
+            try:
+                subprocess.run(["notify-send", "-a", "Whetnotes", title[:60], message[:250]], capture_output=True, timeout=10)
                 return
             except (OSError, subprocess.SubprocessError):
                 pass
@@ -2136,9 +2182,12 @@ def set_start_with_windows(on):
     if link.exists():
         return True
     link.parent.mkdir(parents=True, exist_ok=True)
-    pythonw =Path(sys.executable).with_name("pythonw.exe")
-    env = dict(os.environ, CL_LNK=str(link), CL_TARGET=str(pythonw if pythonw.exists() else sys.executable),
-               CL_ARGS=f'"{Path(__file__).resolve()}" --tray', CL_DIR=str(HERE))
+    if FROZEN:                                     # the packaged app: start Whetnotes.exe itself
+        target, args, where = Path(sys.executable), "--tray", Path(sys.executable).parent
+    else:
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        target, args, where = pythonw if pythonw.exists() else Path(sys.executable), f'"{Path(__file__).resolve()}" --tray', APP_DIR
+    env = dict(os.environ, CL_LNK=str(link), CL_TARGET=str(target), CL_ARGS=args, CL_DIR=str(where))
     script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:CL_LNK);"
               "$s.TargetPath=$env:CL_TARGET;$s.Arguments=$env:CL_ARGS;$s.WorkingDirectory=$env:CL_DIR;$s.Save()")
     try:
@@ -2649,7 +2698,7 @@ class MacShell:
 def run_native(url, hidden):
     import webview
     global SHELL
-    if IS_MAC:
+    if not IS_WIN:                        # Mac (and Linux, if pywebview is there): one ordinary window
         SHELL = MacShell(webview, url)
         storage = STATE_DIR / "WebView"
         storage.mkdir(parents=True, exist_ok=True)
@@ -2664,7 +2713,7 @@ def run_native(url, hidden):
 def native_available():
     try:
         import webview  # noqa: F401
-        if not IS_MAC:
+        if IS_WIN:
             import pystray  # noqa: F401
         return True
     except Exception:

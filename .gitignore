@@ -1,0 +1,30 @@
+# whetnotes-source-code  (this line tells the app not to use Git sync in this folder)
+
+# Everything the app makes when it runs is personal data: never commit it.
+checklists/
+notes/
+templates/
+calendars/
+themes/
+vaults/
+Whetnotes data/
+settings.json
+*.whetnotes-theme.json
+
+# Working files
+__pycache__/
+*.pyc
+_backups/
+_bin/
+*.tmp
+.DS_Store
+Thumbs.db
+*.lnk
+
+# Build output
+build/
+dist/
+packaging/build/
+
+# The copy script, kept beside the code but not published
+update_from_working_copy.py

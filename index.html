@@ -3658,6 +3658,7 @@ const ACTIONS = [
   {id:"vault", group:"Vaults", name:"Switch vault…", key:"", run:() => { setView("notes"); render(); vaultMenu($("#note-tree .vault-btn") || $("#search")); }},
   {id:"vaultNew", group:"Vaults", name:"New vault…", key:"", run:() => vaultNew()},
   {id:"themeMake", group:"Look", name:"Theme designer (make or change a theme)…", key:"", run:() => openThemeDesigner(customTheme(themeKey()) ? undefined : null)},
+  {id:"quit", group:"App", name:"Quit Whetnotes (stop it running)", key:"", when:() => !window.pywebview && !MODE, run:() => quitApp()},
   {id:"themeImport", group:"Look", name:"Import a theme…", key:"", run:() => importTheme()},
   {id:"cvSnap", group:"Canvas", name:"Snap to grid on or off", key:"", when:inCanvas, run:() => cvToggleSnap()},
   {id:"cvFit", group:"Canvas", name:"Fit everything in view", key:"", when:inCanvas, run:() => cvFit()},
@@ -7909,6 +7910,13 @@ function prefThemes(){
     + `<button type="button" class="btn small" data-td="import">Import a theme…</button>`;
 }
 
+/* In a browser tab there is no tray to quit from: save everything, then stop the server. */
+async function quitApp(){
+  state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
+  for (let i = 0; i < 60 && busy(); i++) await new Promise(r => setTimeout(r, 50));
+  try { await api("POST", "/api/quit", {}); } catch { toast("Could not stop Whetnotes."); return; }
+  document.body.innerHTML = `<main style="max-width:520px;margin:20vh auto;font:18px/1.5 var(--serif);text-align:center"><h1 style="font-family:var(--hand)">Whetnotes has stopped</h1><p>Everything is saved. You can close this tab.</p></main>`;
+}
 addEventListener("beforeunload", e => { if (busy()){ state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n)); e.preventDefault(); } });
 
 (async () => {

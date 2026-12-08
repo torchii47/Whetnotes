@@ -1,0 +1,89 @@
+# Builds Whetnotes for Windows, Mac and Linux on GitHub's own machines.
+# Publishing a release on GitHub runs it and attaches the three downloads to that release.
+# "Run workflow" on the Actions tab builds them without a release (download them from the run's page).
+name: Build releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows
+            extras: pywebview pystray
+          - os: macos-latest
+            label: mac
+            extras: pywebview
+          - os: ubuntu-latest
+            label: linux
+            extras: ""
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      WHETNOTES_VERSION: ${{ github.event.release.tag_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the build tools
+        run: python -m pip install --upgrade pip pyinstaller pillow ${{ matrix.extras }}
+
+      - name: Build
+        run: |
+          python packaging/make_icon.py
+          pyinstaller --noconfirm --clean packaging/whetnotes.spec
+
+      - name: Check the built app starts and serves its page
+        run: |
+          case "${{ matrix.label }}" in
+            windows) APP="dist/Whetnotes/Whetnotes.exe" ;;
+            mac)     APP="dist/Whetnotes.app/Contents/MacOS/Whetnotes" ;;
+            linux)   APP="dist/Whetnotes/Whetnotes" ;;
+          esac
+          export WHETNOTES_HOME="$RUNNER_TEMP/wn-data" WHETNOTES_STATE="$RUNNER_TEMP/wn-state" WHETNOTES_PORT=8799
+          "$APP" --no-browser &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8799/api/ping && break; sleep 1; done
+          curl -sf http://127.0.0.1:8799/ | grep -q "Whetnotes"
+          curl -sf -o /dev/null http://127.0.0.1:8799/vendor/katex/katex.min.js
+          curl -sf http://127.0.0.1:8799/api/notes > /dev/null
+          curl -sf -X POST -H "Content-Type: application/json" -d '{"title":"Smoke test","text":"hi","folder":""}' http://127.0.0.1:8799/api/notes
+          test -f "$WHETNOTES_HOME/notes/Smoke test.md"
+          curl -sf -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8799/api/quit
+          sleep 2
+          ! curl -sf http://127.0.0.1:8799/api/ping
+
+      - name: Package
+        run: |
+          NAME="Whetnotes-${WHETNOTES_VERSION}-${{ matrix.label }}"
+          case "${{ matrix.label }}" in
+            windows) (cd dist && 7z a -tzip "../$NAME.zip" Whetnotes > /dev/null); echo "FILE=$NAME.zip" >> "$GITHUB_ENV" ;;
+            mac)     ditto -c -k --keepParent dist/Whetnotes.app "$NAME.zip"; echo "FILE=$NAME.zip" >> "$GITHUB_ENV" ;;
+            linux)   tar -czf "$NAME.tar.gz" -C dist Whetnotes; echo "FILE=$NAME.tar.gz" >> "$GITHUB_ENV" ;;
+          esac
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$FILE" --clobber
+
+      - name: Keep the build (when run by hand)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Whetnotes-${{ matrix.label }}
+          path: ${{ env.FILE }}

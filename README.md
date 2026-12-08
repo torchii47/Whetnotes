@@ -9,7 +9,19 @@ A paper-style notes and checklist app that runs on your own computer. Every chec
 - **Themes:** five built-in themes and a theme designer (colour wheel, fonts from your computer, a colour and font for every Markdown element).
 - **Syncing:** share the folder through OneDrive or similar, or turn on the built-in Git sync.
 
-## Running it
+## Download
+
+Get the latest version from the **Releases** page (on the right of the repository's main page). Nothing else needs installing.
+
+- **Windows:** download `Whetnotes-…-windows.zip`, unzip it anywhere (for example into `Documents`), and run `Whetnotes.exe` inside the `Whetnotes` folder. The first time, Windows SmartScreen may say it protected your PC: click **More info**, then **Run anyway**. The app's window uses Microsoft Edge WebView2, which Windows 10 and 11 already have.
+- **Mac (Apple silicon):** download `Whetnotes-…-mac.zip`, open it, and drag `Whetnotes.app` into Applications. The first time, macOS says it can't check the app for malicious software: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+- **Linux:** download `Whetnotes-…-linux.tar.gz`, unpack it, and run `Whetnotes/Whetnotes`. It opens in your web browser. Use **Quit Whetnotes** in the command palette (Ctrl+P) to stop it. Reminders use `notify-send` if your desktop has it.
+
+The downloaded app keeps your checklists and notes in a `Whetnotes` folder in your Documents folder. To keep them somewhere else (on a USB stick, say), make a folder called `Whetnotes data` next to the app, and it uses that instead. Updating is just replacing the app; your data stays where it is.
+
+The builds aren't signed with a paid developer certificate, which is why Windows and macOS warn the first time.
+
+## Running it from the code
 
 You need Python 3.10 or later. There is nothing else to install for the basic version.
 
@@ -27,7 +39,7 @@ pip install --user pywebview pystray
 
 ## Your data
 
-The app makes `checklists/`, `notes/`, `templates/`, `calendars/` and `settings.json` beside `whetnotes.py`, and keeps per-computer settings in `%LOCALAPPDATA%\Whetnotes` (Windows) or `~/Library/Application Support/Whetnotes` (Mac). The `.gitignore` here keeps all of that out of the repository.
+Run from the code, the app makes `checklists/`, `notes/`, `templates/`, `calendars/` and `settings.json` beside `whetnotes.py` (the downloaded app uses Documents/Whetnotes instead), and keeps per-computer settings in `%LOCALAPPDATA%\Whetnotes` (Windows) or `~/Library/Application Support/Whetnotes` (Mac). The `.gitignore` here keeps all of that out of the repository.
 
 **Use a copy for your own notes, not this repository.** The app's Git sync commits your notes and checklists, so it refuses to run inside a clone of this repository. Copy the files into a folder of their own, and turn on Git sync there if you want it.
 
@@ -38,3 +50,7 @@ These are in `vendor/` so the app works offline. Each folder holds its licence.
 - [KaTeX](https://katex.org) (MIT)
 - [highlight.js](https://highlightjs.org) (BSD 3-Clause)
 - [Mermaid](https://mermaid.js.org) (MIT)
+
+## Making a release
+
+Publish a release on GitHub (Releases > Draft a new release, give it a tag such as `v1.0.0`, then Publish). The workflow in `.github/workflows/release.yml` then builds the Windows, Mac and Linux versions on GitHub's own machines, checks each one starts, and attaches them to the release, which takes about ten minutes. To build one yourself: `pip install pyinstaller pillow pywebview pystray`, then `python packaging/make_icon.py` and `pyinstaller packaging/whetnotes.spec`.
