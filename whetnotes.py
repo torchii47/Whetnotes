@@ -1165,7 +1165,9 @@ def git_commit(push=False):
                 raise RuntimeError("Could not start a Git repository in the Whetnotes folder.")
         ignore = GIT_ROOT / ".gitignore"
         if not ignore.exists():
-            write_text(ignore, "__pycache__/\n_backups/\n_bin/\n*.tmp\n.DS_Store\nsettings.json\n*.lnk\n")
+            write_text(ignore, "__pycache__/\n_backups/\n_bin/\n*.tmp\n.DS_Store\nsettings.json\n*.lnk\n"
+                               "\n# The app itself: this repository is for notes and lists only\n"
+                               "whetnotes.py\nindex.html\nGuide.html\nDATA-FORMAT.md\nOpen Whetnotes.bat\nOpen Whetnotes.command\nvendor/\npackaging/\n")
         r = git("config", "user.email")
         if not r or not r.stdout.strip():          # no identity set up: use a neutral one for this folder only
             git("config", "user.name", "Whetnotes")

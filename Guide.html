@@ -634,12 +634,12 @@ line:(both words)  section:(both words)  task-todo:essay  task-done:essay
 
 <section id="git" data-title="Git: history and syncing">
 <h3>Git: history and syncing</h3>
-<p>Preferences › <b>History and syncing with Git</b>. Saves a version of the lists, notes and the app itself every 10 minutes to 4 hours, but only when something has changed. The first time, it makes a hidden <code>.git</code> folder in the Whetnotes folder (<code>_backups</code>, <code>_bin</code> and <code>settings.json</code> are left out). "Save a version now" does it at once.</p>
+<p>Preferences › <b>History and syncing with Git</b>. Saves a version of your lists, notes, templates and calendars every 10 minutes to 4 hours, but only when something has changed. The first time, it makes a hidden <code>.git</code> folder in the Whetnotes folder. The app's own files, <code>_backups</code>, <code>_bin</code> and <code>settings.json</code> are left out, so the repository holds only your data. "Save a version now" does it at once.</p>
 <h4>Syncing two computers with Git</h4>
 <ol class="steps">
   <li><b>Make a repository</b>Make an empty <b>private</b> repository (for example on GitHub). Your notes go in it, so never make it public.</li>
   <li><b>Connect this computer</b>In the Whetnotes folder run <code>git remote add origin &lt;address&gt;</code>, then tick <b>Sync with the other computer</b> and press <b>Sync now</b>.</li>
-  <li><b>Connect the other computer</b>Run <code>git clone &lt;address&gt; Whetnotes</code>, follow <a href="#mac">On a Mac</a> (steps 1 to 3) if it's a Mac, and tick the same box in Preferences there.</li>
+  <li><b>Connect the other computer</b>Install the downloaded app there (see <a href="#install">Install and open</a>), but don't open it yet. In Terminal or Git Bash, go to your Documents folder and run <code>git clone &lt;address&gt; Whetnotes</code>. The downloaded app keeps its data in Documents/Whetnotes, so it picks up your notes straight away. Open it and tick the same box in Preferences there.</li>
 </ol>
 <p>Each sync saves a version, gets the other computer's changes, then sends this one's. It also syncs when the app opens. If the same note changed on both, this computer's copy stays and the other one is saved beside it as "<i>name</i> (from other computer)" to compare and tidy up. "Sync now" is also in the command palette.</p>
 </section>
