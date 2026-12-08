@@ -33,9 +33,9 @@ jobs:
     env:
       WHETNOTES_VERSION: ${{ github.event.release.tag_name || 'dev' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -57,7 +57,8 @@ jobs:
           export WHETNOTES_HOME="$RUNNER_TEMP/wn-data" WHETNOTES_STATE="$RUNNER_TEMP/wn-state" WHETNOTES_PORT=8799
           "$APP" --no-browser &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8799/api/ping && break; sleep 1; done
-          curl -sf http://127.0.0.1:8799/ | grep -q "Whetnotes"
+          curl -sf -o "$RUNNER_TEMP/page.html" http://127.0.0.1:8799/
+          grep -q "Whetnotes" "$RUNNER_TEMP/page.html"
           curl -sf -o /dev/null http://127.0.0.1:8799/vendor/katex/katex.min.js
           curl -sf http://127.0.0.1:8799/api/notes > /dev/null
           curl -sf -X POST -H "Content-Type: application/json" -d '{"title":"Smoke test","text":"hi","folder":""}' http://127.0.0.1:8799/api/notes
