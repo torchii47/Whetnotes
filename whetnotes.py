@@ -29,6 +29,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -185,7 +186,7 @@ DEFAULT_SETTINGS = {
     "notify": True, "notifySummary": True, "summaryTime": "08:00", "notifyLead": 15,
     "reminderPopup": True, "weeklyReview": True, "reviewDay": 5, "reviewTime": "15:00",
     "captureKey": "ctrl+alt+space",
-    "gitSync": False, "gitEvery": 30, "gitPush": False,
+    "gitSync": False, "gitEvery": 30, "gitPush": False, "updateCheck": True,
     "propTypes": {}, "uniqueFolder": "", "clipFolder": "Clippings", "localTheme": "",
 }
 DESK_COLOURS = {"paper": "#ddd5c6", "legal": "#c9cfd4", "graph": "#d0d6dc", "kraft": "#5e4a37", "night": "#17191d"}
@@ -811,7 +812,8 @@ def mtime(path):
 def write_text(path, text):
     """Write to a temp file, then swap it in, so a crash can't leave half a file."""
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="\n")
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:   # (Path.write_text has no newline= before Python 3.10)
+        f.write(text)
     for attempt in range(10):  # OneDrive can hold the file briefly while syncing
         try:
             os.replace(tmp, path)
@@ -1233,13 +1235,16 @@ def bib_entries():
     return {"entries": list(out.values()), "files": [p.name for p in files], "folder": str(NOTES_DIR)}
 
 
-GIT_STATE = {"last": None, "message": "", "ok": None, "busy": False}
+CONNECT_JOB = {"running": False, "result": None}   # the connect or sign-in running now, and how the last one ended
+GIT_STATE = {"last": None, "message": "", "ok": None, "busy": False, "needAuth": False}
 
 
 GIT_ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}   # never wait for a password typed in a terminal nobody can see
 
 
 def git(*args, timeout=60, input=None):
+    if args and args[0] in ("fetch", "push", "pull", "ls-remote"):
+        github_fresh()
     try:
         return subprocess.run(["git", *args], cwd=GIT_ROOT, capture_output=True, text=True, encoding="utf-8", input=input,
                               errors="replace", timeout=timeout, creationflags=NO_WINDOW, env=GIT_ENV)
@@ -1345,9 +1350,16 @@ def git_commit(push=False):
                 msg += " Pushed."
             else:
                 msg += " Not pushed: the notes folder has no Git remote set up."
-        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=True)
+        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=True, needAuth=False)
     except RuntimeError as err:
-        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=str(err), ok=False)
+        msg, auth = str(err), False
+        url = git("remote", "get-url", "origin", timeout=10)
+        url = url.stdout.strip() if url and url.returncode == 0 else ""
+        if url and any(w in msg.lower() for w in AUTH_WORDS):    # a sign-in problem: say so plainly and offer the sign-in step
+            msg, auth = git_problem(msg, url)
+            if auth:
+                msg = "Couldn't sync: the repository didn't let this computer in. Choose Sign in… to sign in again."
+        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=False, needAuth=auth)
     finally:
         GIT_STATE["busy"] = False
     return GIT_STATE
@@ -1378,7 +1390,8 @@ def git_info():
     on = (GIT_ROOT / ".git").exists()
     remote = git("remote", "get-url", "origin", timeout=10) if on else None
     return {**{k: v for k, v in GIT_STATE.items() if k != "busy"}, "available": git_available(), "repo": on,
-            "remote": remote.stdout.strip() if remote and remote.returncode == 0 else "", "cloud": cloud_service(GIT_ROOT)}
+            "remote": remote.stdout.strip() if remote and remote.returncode == 0 else "", "cloud": cloud_service(GIT_ROOT),
+            "githubApp": bool(GITHUB_APP_CLIENT_ID)}
 
 
 # Online repositories: https (signed in through the computer's password store), SSH, or a folder (a USB stick or network drive).
@@ -1441,7 +1454,8 @@ def git_connect(url):
                 git("branch", "-m", branch) if born else git("symbolic-ref", "HEAD", f"refs/heads/{branch}")
             f = git("fetch", "-q", "origin", timeout=300)
             if not f or f.returncode:
-                return {"ok": False, "message": git_problem(f.stderr if f else "timed out", url)[0]}
+                msg, auth = git_problem(f.stderr if f else "timed out", url)
+                return {"ok": False, "needAuth": auth, "message": msg}
             if born:                                # combine with the notes already here
                 try:
                     merged = git_pull()
@@ -1468,7 +1482,7 @@ def git_connect(url):
         msg = ("Connected. " + (f"Got {got} file{'s' if got != 1 else ''} from the repository." if branch and got else
                                 "Your notes are in the repository now." if not branch else "Everything was already in step.")
                + merged + " Syncing is on.")
-        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=True)
+        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=True, needAuth=False)
         return {"ok": True, "message": msg, "got": got}
     finally:
         GIT_STATE["busy"] = False
@@ -1488,11 +1502,7 @@ def git_signin(url, username, token):
         return {"ok": False, "message": "Git is not installed on this computer."}
     if not (GIT_ROOT / ".git").exists():
         git_commit(False)
-    helper = git("config", "--get", "credential.helper")
-    if not helper or not helper.stdout.strip():     # nowhere to keep it (some Linux set-ups): a file on this computer only
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        store = (STATE_DIR / "git-credentials").as_posix()
-        git("config", "--local", "credential.helper", f'store --file="{store}"')
+    credential_helper()
     host = parts.hostname + (f":{parts.port}" if parts.port else "")
     r = git("credential", "approve", input=f"protocol=https\nhost={host}\nusername={username}\npassword={token}\n\n")
     if not r or r.returncode:
@@ -1508,6 +1518,462 @@ def git_disconnect():
     write_settings(settings)
     GIT_STATE.update(message="Stopped syncing. Your notes are still here, and versions are still saved on this computer.", ok=True)
     return {"ok": True, "message": GIT_STATE["message"]}
+
+
+# ---------------------------------------------------------------- updates
+# The packaged app checks the repository's latest GitHub release. Installing downloads the build for this
+# system, puts it in place of the app's own files (anything else in the folder, such as 'Whetnotes data',
+# is left alone) and starts the new version. Run from the code, it only says that a new version exists.
+
+UPDATE_REPO = "torchii47/Whetnotes"        # releases are read from here, so the repository must be public
+UPDATE_ASSET = "-windows.zip" if IS_WIN else "-mac.zip" if IS_MAC else "-linux.tar.gz"
+UPDATE_WORK = ".whetnotes-update"          # made beside the app while updating, so moves stay on one drive
+
+
+def read_version():
+    try:
+        return (APP_DIR / "version.txt").read_text(encoding="utf-8").strip().lstrip("vV") or "dev"
+    except OSError:
+        return "dev"
+
+
+VERSION = read_version()
+UPDATE_STATE = {"checked": None, "latest": "", "available": False, "building": False, "page": "", "notes": "",
+                "asset": None, "message": "", "error": False, "busy": False, "restarting": False}
+
+
+def version_tuple(v):
+    nums = re.findall(r"\d+", re.split(r"[-+]", str(v or "").lstrip("vV"))[0])
+    return tuple(int(n) for n in nums[:4]) if nums else None
+
+
+def update_target():
+    """(folder whose contents are replaced, why it can't be updated here or '')."""
+    if not FROZEN or VERSION == "dev":
+        return None, "Running from the code: update it with git pull, or download the new version."
+    exe = Path(sys.executable).resolve()
+    target = exe.parents[2] if IS_MAC else exe.parent         # Whetnotes.app, or the folder holding Whetnotes(.exe)
+    if IS_MAC and target.suffix != ".app":
+        return None, "Whetnotes isn't in an app bundle, so it can't update itself."
+    if IS_MAC and "AppTranslocation" in str(target):
+        return None, "Move Whetnotes.app into your Applications folder first (macOS runs downloaded apps from a hidden copy)."
+    if not os.access(target.parent, os.W_OK) or not os.access(target, os.W_OK):
+        return None, f"This account can't change the files in {target.parent}, so download the new version and replace the app."
+    return target, ""
+
+
+def update_info():
+    target, reason = update_target()
+    return {**{k: v for k, v in UPDATE_STATE.items() if k != "asset"}, "version": VERSION,
+            "canInstall": bool(target), "reason": reason}
+
+
+def update_check():
+    if VERSION == "dev":
+        UPDATE_STATE.update(message="Running from the code, so there's no version to compare.", error=False)
+        return update_info()
+    req = urllib.request.Request(f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest",
+                                 headers={"User-Agent": f"Whetnotes/{VERSION}", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            rel = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        msg = ("Couldn't find any releases. The repository may be private, or nothing is published yet." if err.code == 404
+               else "GitHub is limiting checks for now. Try again in an hour." if err.code in (403, 429)
+               else f"GitHub answered {err.code}. Try again later.")
+        UPDATE_STATE.update(message=msg, error=True)
+        return update_info()
+    except (OSError, ValueError):
+        UPDATE_STATE.update(message="Couldn't reach GitHub. Check the internet connection.", error=True)
+        return update_info()
+    tag = str(rel.get("tag_name") or "")
+    latest, current = version_tuple(tag), version_tuple(VERSION)
+    asset = next((a for a in rel.get("assets") or [] if str(a.get("name", "")).endswith(UPDATE_ASSET)), None)
+    newer = bool(latest and current and latest > current)
+    shown = tag.lstrip("vV")
+    UPDATE_STATE.update(checked=datetime.now().strftime("%Y-%m-%d %H:%M"), latest=shown, page=str(rel.get("html_url") or ""),
+                        notes=str(rel.get("body") or "")[:3000], asset=asset if newer else None,
+                        available=bool(newer and asset), building=bool(newer and not asset), error=False,
+                        message=(f"Version {shown} is ready to install." if newer and asset else
+                                 f"Version {shown} is still being built. Try again in a few minutes." if newer else
+                                 f"Whetnotes is up to date ({VERSION})."))
+    return update_info()
+
+
+def update_loop():
+    time.sleep(20)
+    try:                                   # tidy up after an update that has finished
+        target, _ = update_target()
+        if target and (target.parent / UPDATE_WORK).exists():
+            shutil.rmtree(target.parent / UPDATE_WORK, ignore_errors=True)
+    except Exception:
+        pass
+    while True:
+        try:
+            if read_settings().get("updateCheck", True) and VERSION != "dev" and not UPDATE_STATE["busy"]:
+                update_check()
+        except Exception:
+            pass
+        time.sleep(6 * 3600)
+
+
+def child_env():
+    """Surroundings for the new copy: without the ones this packaged copy set up for itself."""
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    if not IS_WIN and not IS_MAC:
+        if "LD_LIBRARY_PATH_ORIG" in env:
+            env["LD_LIBRARY_PATH"] = env.pop("LD_LIBRARY_PATH_ORIG")
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
+WIN_UPDATER = r"""param([int]$WaitPid, [string]$Target, [string]$New, [string]$Old, [string]$Work, [string]$Extra)
+# Waits for Whetnotes to close, swaps in the new files (rolling back if any can't be moved), then starts it.
+try { Wait-Process -Id $WaitPid -Timeout 90 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Milliseconds 800
+New-Item -ItemType Directory -Force -Path $Old | Out-Null
+$done = @(); $ok = $true
+foreach ($item in @(Get-ChildItem -LiteralPath $New -Force)) {
+  $dest = Join-Path $Target $item.Name
+  $moved = $false
+  for ($i = 0; $i -lt 30 -and -not $moved; $i++) {
+    try {
+      if (Test-Path -LiteralPath $dest) { Move-Item -LiteralPath $dest -Destination (Join-Path $Old $item.Name) -Force -ErrorAction Stop }
+      Move-Item -LiteralPath $item.FullName -Destination $dest -ErrorAction Stop
+      $moved = $true
+    } catch { Start-Sleep -Milliseconds 500 }
+  }
+  if (-not $moved) { $ok = $false; break }
+  $done += $item.Name
+}
+if (-not $ok) {
+  foreach ($name in $done) {
+    $dest = Join-Path $Target $name
+    Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+    Move-Item -LiteralPath (Join-Path $Old $name) -Destination $dest -Force -ErrorAction SilentlyContinue
+  }
+  foreach ($item in @(Get-ChildItem -LiteralPath $Old -Force)) {
+    $dest = Join-Path $Target $item.Name
+    if (-not (Test-Path -LiteralPath $dest)) { Move-Item -LiteralPath $item.FullName -Destination $dest -Force -ErrorAction SilentlyContinue }
+  }
+  Set-Content -LiteralPath (Join-Path $Work 'failed.txt') -Value 'The update could not replace the files.'
+}
+$exe = Join-Path $Target 'Whetnotes.exe'
+if ($Extra) { Start-Process -FilePath $exe -ArgumentList $Extra } else { Start-Process -FilePath $exe }
+if ($ok) { Start-Sleep -Seconds 5; Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
+"""
+
+
+def update_quit():
+    """Close this copy so the new one can start: after saving, and not in the middle of a Git commit."""
+    def go():
+        time.sleep(1.0)
+        for _ in range(60):
+            if not GIT_STATE.get("busy"):
+                break
+            time.sleep(0.5)
+        with LOCK:                               # no file is half written
+            pass
+        if SHELL:
+            try:
+                SHELL.quit()
+            except Exception:
+                pass
+            time.sleep(8)
+        os._exit(0)
+    threading.Thread(target=go, daemon=True).start()
+
+
+def update_install():
+    """Download, check and put in place the new version, then restart. Runs in its own thread."""
+    import hashlib
+    import tarfile
+    import zipfile
+    asset = UPDATE_STATE.get("asset")
+    target, reason = update_target()
+    if not asset or not target:
+        UPDATE_STATE.update(busy=False, error=True, message=reason or "There's no update to install. Check again first.")
+        return
+    work = target.parent / UPDATE_WORK
+    try:
+        UPDATE_STATE.update(message="Downloading the new version…", error=False)
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir()
+        archive = work / asset["name"]
+        req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": f"Whetnotes/{VERSION}"})
+        digest, total, size = hashlib.sha256(), int(asset.get("size") or 0), 0
+        with urllib.request.urlopen(req, timeout=60) as resp, open(archive, "wb") as out:
+            while True:
+                chunk = resp.read(1 << 16)
+                if not chunk:
+                    break
+                out.write(chunk)
+                digest.update(chunk)
+                size += len(chunk)
+                if total:
+                    UPDATE_STATE["message"] = f"Downloading the new version… {size * 100 // total}%"
+        want = str(asset.get("digest") or "")
+        if (total and size != total) or (want.startswith("sha256:") and want[7:].lower() != digest.hexdigest()):
+            raise RuntimeError("The download didn't match what GitHub listed, so it wasn't installed. Try again.")
+        UPDATE_STATE["message"] = "Unpacking…"
+        new = work / "new"
+        new.mkdir()
+        if IS_MAC:                       # ditto keeps the links and permissions inside the .app
+            r = subprocess.run(["ditto", "-x", "-k", str(archive), str(new)], capture_output=True, text=True, timeout=300)
+            if r.returncode:
+                raise RuntimeError("Couldn't unpack the download: " + (r.stderr or "").strip()[:200])
+        elif IS_WIN:
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(new)
+        else:
+            with tarfile.open(archive) as t:
+                t.extractall(new, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+        root = new / ("Whetnotes.app" if IS_MAC else "Whetnotes")
+        exe = root / ("Contents/MacOS/Whetnotes" if IS_MAC else "Whetnotes.exe" if IS_WIN else "Whetnotes")
+        if not exe.is_file():
+            raise RuntimeError("The download doesn't look like Whetnotes, so it wasn't installed.")
+        archive.unlink()
+        extra = [] if SHELL else ["--no-browser"]      # browser mode: the open page reloads itself
+        UPDATE_STATE["message"] = "Restarting…"
+        if IS_WIN:
+            script = work / "update.ps1"
+            script.write_text(WIN_UPDATER, encoding="utf-8-sig")
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | NO_WINDOW
+            subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+                              "-File", str(script), "-WaitPid", str(os.getpid()), "-Target", str(target), "-New", str(root),
+                              "-Old", str(work / "old"), "-Work", str(work), "-Extra", " ".join(extra)],
+                             env=child_env(), creationflags=flags, close_fds=True)
+        else:                            # Mac and Linux let running files be moved, so swap now and roll back on a problem
+            old = work / "old"
+            old.mkdir()
+            done = []
+            try:
+                for item in sorted(root.iterdir()):
+                    dest = target / item.name
+                    if dest.exists() or dest.is_symlink():
+                        dest.rename(old / item.name)
+                    done.append(item.name)
+                    item.rename(dest)
+            except OSError as err:
+                for name in done:
+                    dest = target / name
+                    if (old / name).exists():
+                        if dest.is_dir() and not dest.is_symlink():
+                            shutil.rmtree(dest, ignore_errors=True)
+                        elif dest.exists() or dest.is_symlink():
+                            dest.unlink()
+                        (old / name).rename(dest)
+                raise RuntimeError(f"Couldn't replace the app's files ({err}). Nothing was changed.")
+            start = (["open", "-n", str(target)] + (["--args", *extra] if extra else [])) if IS_MAC else [str(target / "Whetnotes"), *extra]
+            wait = f'while kill -0 {os.getpid()} 2>/dev/null; do sleep 0.3; done; sleep 0.5; '
+            subprocess.Popen(["/bin/sh", "-c", wait + '"$@" >/dev/null 2>&1 & sleep 5; rm -rf "$0"', str(work), *start],
+                             env=child_env(), start_new_session=True, close_fds=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        UPDATE_STATE.update(message=f"Installing {UPDATE_STATE['latest']}. Whetnotes will open again in a moment.", restarting=True)
+        update_quit()
+    except Exception as err:             # anything at all: say so, and leave the app as it was
+        shutil.rmtree(work, ignore_errors=True)
+        UPDATE_STATE.update(busy=False, error=True, message=str(err) if isinstance(err, RuntimeError) else f"The update failed: {err}")
+
+
+# ---------------------------------------------------------------- signing in with GitHub (the Whetnotes GitHub App)
+# Device sign-in: Whetnotes shows a code, the person enters it on github.com and approves, and Whetnotes gets a token
+# that only reaches the repositories they installed the app on. The token goes in the computer's password store like a
+# pasted one; it lasts 8 hours and is renewed quietly before Git goes online (no client secret is needed for that).
+
+GITHUB_APP_CLIENT_ID = "Iv23liQOPkZq6EkDVFmE"       # the app's Client ID (GitHub › Settings › Developer settings › GitHub Apps). Not a secret.
+GITHUB_APP_SLUG = "whetnotes"            # the app's name as it appears in its address: github.com/apps/<this>
+GH_FILE = STATE_DIR / "github-sign-in.json"     # renewal details, kept on this computer only
+GH_STATE = {"step": "", "code": "", "uri": "", "message": "", "login": "", "url": "", "installUrl": "", "got": 0}
+GH_LOCK = threading.Lock()
+GH_REPO = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", re.I)
+
+
+def github_post(url, fields):
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode(),
+                                 headers={"Accept": "application/json", "User-Agent": f"Whetnotes/{VERSION}"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def github_get(path, token):
+    req = urllib.request.Request("https://api.github.com" + path, headers={
+        "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": f"Whetnotes/{VERSION}"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def credential_helper():
+    """Make sure Git has somewhere to keep a sign-in. Some Linux set-ups have none: then a file on this computer only."""
+    helper = git("config", "--get", "credential.helper")
+    if not helper or not helper.stdout.strip():
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        store = (STATE_DIR / "git-credentials").as_posix()
+        git("config", "--local", "credential.helper", f'store --file="{store}"')
+
+
+def github_save(tok, login):
+    r = git("credential", "approve", input=f"protocol=https\nhost=github.com\nusername={login}\npassword={tok['access_token']}\n\n")
+    if not r or r.returncode:
+        raise RuntimeError("Could not save the sign-in on this computer.")
+    now = time.time()
+    info = {"login": login, "refresh": tok.get("refresh_token", ""),
+            "expires": now + int(tok["expires_in"]) if tok.get("expires_in") else 0,
+            "refreshExpires": now + int(tok["refresh_token_expires_in"]) if tok.get("refresh_token_expires_in") else 0}
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    GH_FILE.write_text(json.dumps(info), encoding="utf-8")
+    try:
+        os.chmod(GH_FILE, 0o600)
+    except OSError:
+        pass
+
+
+def github_fresh():
+    """Before Git goes online: renew the GitHub sign-in if it runs out within 10 minutes. If it can't be renewed,
+    Git's own error leads to the sign-in step again."""
+    if not GITHUB_APP_CLIENT_ID or not GH_FILE.exists():
+        return
+    with GH_LOCK:
+        try:
+            info = json.loads(GH_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not info.get("expires") or info["expires"] - time.time() > 600 or not info.get("refresh"):
+            return
+        try:
+            tok = github_post("https://github.com/login/oauth/access_token",
+                              {"client_id": GITHUB_APP_CLIENT_ID, "grant_type": "refresh_token", "refresh_token": info["refresh"]})
+        except (OSError, ValueError):
+            return                         # offline: Git will say so
+        if tok.get("access_token"):
+            try:
+                github_save(tok, info.get("login") or "x-access-token")
+            except RuntimeError:
+                pass
+        else:                              # revoked, or unused for 6 months: forget it, so the person signs in again
+            try:
+                GH_FILE.write_text("{}", encoding="utf-8")
+            except OSError:
+                pass
+
+
+def github_info():
+    return {k: v for k, v in GH_STATE.items() if not k.startswith("_")}
+
+
+def github_signin_start(url):
+    url = str(url or "").strip()
+    if not GITHUB_APP_CLIENT_ID:
+        return {**github_info(), "step": "error", "message": "Signing in with GitHub isn't set up in this copy of Whetnotes. Use a token instead."}
+    if not GH_REPO.match(url):
+        return {**github_info(), "step": "error", "message": "Signing in with GitHub needs a https://github.com/… address."}
+    try:
+        d = github_post("https://github.com/login/device/code", {"client_id": GITHUB_APP_CLIENT_ID})
+    except (OSError, ValueError):
+        return {**github_info(), "step": "error", "message": "Couldn't reach GitHub. Check the internet connection."}
+    if not d.get("device_code"):
+        return {**github_info(), "step": "error", "message": "GitHub said: " + str(d.get("error_description") or d.get("error") or "no code")}
+    attempt = object()
+    GH_STATE.update(step="code", code=d["user_code"], uri=d.get("verification_uri") or "https://github.com/login/device",
+                    url=url, message="", login="", installUrl="", got=0, _attempt=attempt, _token="")
+    threading.Thread(target=github_poll, args=(d, attempt), daemon=True).start()
+    webbrowser.open(GH_STATE["uri"])
+    return github_info()
+
+
+def github_poll(d, attempt):
+    interval, end = int(d.get("interval") or 5), time.time() + int(d.get("expires_in") or 900)
+    while time.time() < end and GH_STATE.get("_attempt") is attempt:
+        time.sleep(interval)
+        try:
+            tok = github_post("https://github.com/login/oauth/access_token", {
+                "client_id": GITHUB_APP_CLIENT_ID, "device_code": d["device_code"],
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code"})
+        except (OSError, ValueError):
+            continue
+        err = tok.get("error")
+        if err == "authorization_pending":
+            continue
+        if err == "slow_down":
+            interval = int(tok.get("interval") or interval + 5)
+            continue
+        if GH_STATE.get("_attempt") is not attempt:
+            return
+        if err or not tok.get("access_token"):
+            GH_STATE.update(step="error", message={"expired_token": "The code ran out. Start again.",
+                                                   "access_denied": "Sign-in was cancelled on GitHub."}.get(err, "GitHub said: " + str(tok.get("error_description") or err)))
+            return
+        try:
+            login = github_get("/user", tok["access_token"]).get("login") or "x-access-token"
+        except (OSError, ValueError):
+            login = "x-access-token"
+        try:
+            GIT_ROOT.mkdir(parents=True, exist_ok=True)
+            if not (GIT_ROOT / ".git").exists():
+                git_commit(False)
+            credential_helper()
+            github_save(tok, login)
+        except RuntimeError as e:
+            GH_STATE.update(step="error", message=str(e))
+            return
+        GH_STATE.update(login=login, _token=tok["access_token"])
+        github_after_signin()
+        return
+    if GH_STATE.get("_attempt") is attempt and GH_STATE["step"] == "code":
+        GH_STATE.update(step="error", message="The code ran out. Start again.")
+
+
+def github_after_signin():
+    """Signed in: if the app can reach the repository, connect; if not, it needs installing on that repository."""
+    try:
+        github_after_signin_steps()
+    except Exception as err:            # never leave the dialog waiting on "Connecting…"
+        GH_STATE.update(step="error", message=f"Git couldn't connect: {err}")
+
+
+def github_after_signin_steps():
+    m = GH_REPO.match(GH_STATE["url"])
+    first = GH_STATE["step"] != "install"            # later checks happen quietly while the install page is open
+    if first:
+        GH_STATE.update(step="checking", message="")
+    try:
+        github_get(f"/repos/{m.group(1)}/{m.group(2)}", GH_STATE["_token"])
+    except urllib.error.HTTPError as err:
+        if err.code == 404:
+            GH_STATE.update(step="install", installUrl=f"https://github.com/apps/{GITHUB_APP_SLUG}/installations/new" if GITHUB_APP_SLUG else "")
+            if first and GH_STATE["installUrl"]:
+                webbrowser.open(GH_STATE["installUrl"])
+            return
+        GH_STATE.update(step="error", message=f"GitHub answered {err.code}. Try again in a moment.")
+        return
+    except (OSError, ValueError):
+        GH_STATE.update(step="error", message="Couldn't reach GitHub. Check the internet connection.")
+        return
+    GH_STATE.update(step="connecting")
+    r = git_connect(GH_STATE["url"])
+    GH_STATE.update(step="done" if r.get("ok") else "error", message=r.get("message", ""), got=r.get("got", 0))
+
+
+def github_signin_action(data):
+    action = data.get("action")
+    if action == "start":
+        return github_signin_start(data.get("url"))
+    if action == "recheck" and GH_STATE["step"] == "install" and GH_STATE.get("_token") and not GH_STATE.get("_checking"):
+        def check():
+            try:
+                github_after_signin()
+            finally:
+                GH_STATE["_checking"] = False
+        GH_STATE["_checking"] = True
+        threading.Thread(target=check, daemon=True).start()
+    elif action == "install" and GH_STATE.get("installUrl"):
+        webbrowser.open(GH_STATE["installUrl"])
+    elif action == "code" and GH_STATE.get("uri"):
+        webbrowser.open(GH_STATE["uri"])
+    elif action == "cancel":
+        GH_STATE.update(step="", code="", _attempt=None, _token="")
+    return github_info()
 
 
 # ---------------------------------------------------------------- server
@@ -1694,6 +2160,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, bib_entries())
         elif path == "/api/git":
             self.send(200, git_info())
+        elif path == "/api/update":
+            self.send(200, update_info())
+        elif path == "/api/github-signin":
+            self.send(200, github_info())
         elif path == "/api/data-folder":
             self.send(200, data_folder_info())
         elif path == "/api/settings":
@@ -2109,15 +2579,54 @@ class Handler(BaseHTTPRequestHandler):
                 write_text(target, text)
                 self.send(200, {"text": text, "mtime": mtime(target)})
             return
+        if path == "/api/github-signin":
+            self.send(200, github_signin_action(data))
+            return
+        if path == "/api/update":
+            action = data.get("action")
+            if action == "check":
+                self.send(200, update_check())
+            elif action == "install":
+                if UPDATE_STATE["busy"]:
+                    self.send(409, {"error": "An update is already being installed."})
+                    return
+                UPDATE_STATE.update(busy=True, error=False, message="Starting the update…")
+                threading.Thread(target=update_install, daemon=True).start()
+                self.send(200, update_info())
+            elif action == "page" and UPDATE_STATE.get("page", "").startswith("https://github.com/"):
+                webbrowser.open(UPDATE_STATE["page"])
+                self.send(200, {"ok": True})
+            else:
+                self.send(400, {"error": "Unknown action"})
+            return
         if path == "/api/git-commit":
             self.send(200, {**git_commit(bool(data.get("push"))), **git_info()})
             return
-        if path == "/api/git-connect":
-            r = git_disconnect() if data.get("action") == "disconnect" else git_connect(data.get("url"))
-            self.send(200, {**r, "info": git_info()})
+        if path == "/api/git-connect" and data.get("action") == "disconnect":
+            self.send(200, {**git_disconnect(), "info": git_info()})
             return
-        if path == "/api/git-signin":
-            self.send(200, {**git_signin(data.get("url"), data.get("username"), data.get("token")), "info": git_info()})
+        if path in ("/api/git-connect", "/api/git-signin"):
+            # Connecting can take minutes (a big repository, a slow line), longer than the window waits for an answer,
+            # so it runs on its own and the page asks how it's going.
+            if data.get("action") == "status":
+                self.send(200, {**CONNECT_JOB, "info": git_info()})
+                return
+            if CONNECT_JOB["running"]:
+                self.send(200, {"pending": True})
+                return
+            if path == "/api/git-signin":
+                job = lambda: git_signin(data.get("url"), data.get("username"), data.get("token"))
+            else:
+                job = lambda: git_connect(data.get("url"))
+            def run():
+                try:
+                    result = job()
+                except Exception as err:
+                    result = {"ok": False, "message": f"Git couldn't connect: {err}"}
+                CONNECT_JOB.update(running=False, result=result)
+            CONNECT_JOB.update(running=True, result=None)
+            threading.Thread(target=run, daemon=True).start()
+            self.send(200, {"pending": True})
             return
         if path == "/api/data-folder":
             if data.get("action") == "show":
@@ -3122,6 +3631,7 @@ def main():
     threading.Thread(target=REMINDERS.run, daemon=True).start()
     threading.Thread(target=move_old_shortcut, daemon=True).start()
     threading.Thread(target=git_loop, daemon=True).start()
+    threading.Thread(target=update_loop, daemon=True).start()
     if server_only or not native_available():
         if not server_only:
             threading.Timer(0.3, open_edge, [url]).start()

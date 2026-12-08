@@ -9,11 +9,15 @@ from pathlib import Path
 ROOT = Path(SPECPATH).parent
 ICON = ROOT / "packaging" / "build" / "icon.png"
 VERSION = os.environ.get("WHETNOTES_VERSION", "0.0.0").lstrip("v")
+VERSION_FILE = ROOT / "packaging" / "build" / "version.txt"   # read by the app to know which release it is
+VERSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+VERSION_FILE.write_text(VERSION if VERSION[:1].isdigit() else "dev", encoding="utf-8")
 
 a = Analysis(
     [str(ROOT / "whetnotes.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "Guide.html"), "."), (str(ROOT / "vendor"), "vendor")],
+    datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "Guide.html"), "."), (str(ROOT / "vendor"), "vendor"),
+           (str(VERSION_FILE), ".")],
     excludes=["tkinter", "test"],
     noarchive=False,
 )
