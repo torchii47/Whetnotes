@@ -35,7 +35,7 @@ For a window of its own (with a tray icon and a mini note on Windows):
 pip install --user pywebview pystray
 ```
 
-`README.txt` is the full user guide. `DATA-FORMAT.md` describes every file the app reads and writes, for anyone writing another app that works with the same folder.
+`Guide.html` is the full user guide: open it in a browser, or press F1 in the app. `DATA-FORMAT.md` describes every file the app reads and writes, for anyone writing another app that works with the same folder.
 
 ## Your data
 

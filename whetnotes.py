@@ -1348,6 +1348,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.route()
         if path == "/":
             self.send(200, (APP_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+        elif path == "/guide":
+            self.send(200, (APP_DIR / "Guide.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/ping":
             self.send(200, {"app": "whetnotes"})
         elif path.startswith("/vendor/"):

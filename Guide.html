@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whetnotes guide</title>
+<style>
+  :root {
+    --paper: #fbf8f1; --desk: #ece6d8; --ink: #22211f; --soft: #5b574f; --line: #d9d1bf;
+    --box: #f3eee2; --link: #1f4e8c; --mark: #fff0a8; --code: #efe9dc;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: Consolas, "SF Mono", Menlo, "Cascadia Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #23221f; --desk: #191816; --ink: #ece8df; --soft: #b8b2a6; --line: #45423b;
+            --box: #2d2b27; --link: #9cc3ff; --mark: #5a4d12; --code: #2f2d28; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--desk); color: var(--ink); font: 16px/1.6 var(--sans); }
+  a { color: var(--link); }
+  a:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+  .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; min-height: 100vh; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 22px 18px 40px; border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; margin-bottom: 14px; }
+  .brand svg { flex: none; }
+  #q { width: 100%; padding: 8px 10px; font: inherit; font-size: .95rem; color: var(--ink); background: var(--paper);
+       border: 1px solid var(--soft); border-radius: 6px; }
+  #q-count { font-size: .85rem; color: var(--soft); min-height: 1.4em; margin: 4px 2px 8px; }
+  nav h2 { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 18px 0 4px; }
+  nav ul { list-style: none; margin: 0; padding: 0; }
+  nav li a { display: block; padding: 3px 8px 3px 14px; border-left: 3px solid transparent; text-decoration: none; color: var(--ink); font-size: .95rem; }
+  nav li a:hover { text-decoration: underline; }
+  nav li a.here { border-left-color: var(--ink); font-weight: 700; }
+  nav li a.here::before { content: "▸ "; margin-left: -12px; }
+  nav li.hidden { display: none; }
+
+  main { background: var(--paper); padding: 40px 56px 120px; box-shadow: 0 0 0 1px var(--line); }
+  .page { max-width: 780px; }
+  header.intro h1 { font-size: 2.3rem; line-height: 1.15; margin: 0 0 6px; }
+  header.intro p.lede { font-size: 1.15rem; color: var(--soft); margin-top: 0; }
+  section { padding-top: 8px; margin-top: 34px; border-top: 1px solid var(--line); }
+  section.hidden { display: none; }
+  h2.part { font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: var(--soft); margin: 54px 0 -18px; }
+  h2.part.hidden { display: none; }
+  section > h3 { font-size: 1.55rem; margin: 14px 0 8px; }
+  h4 { font-size: 1.08rem; margin: 22px 0 4px; }
+  p, li { max-width: 72ch; }
+  ul, ol { padding-left: 1.4em; }
+  li { margin: 3px 0; }
+  kbd { font: .85em var(--mono); padding: 1px 6px; border: 1px solid var(--soft); border-bottom-width: 2px; border-radius: 4px; background: var(--box); white-space: nowrap; }
+  code { font: .9em var(--mono); background: var(--code); padding: 1px 5px; border-radius: 3px; }
+  pre { font: .9em/1.5 var(--mono); background: var(--code); padding: 12px 14px; border-radius: 6px; overflow-x: auto; border: 1px solid var(--line); }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--box); }
+  td code { white-space: nowrap; }
+  .box { border: 1px solid var(--soft); border-left-width: 5px; background: var(--box); padding: 10px 14px; margin: 16px 0; border-radius: 4px; }
+  .box > b:first-child { display: block; text-transform: uppercase; font-size: .78rem; letter-spacing: .08em; margin-bottom: 2px; }
+  .box p { margin: 4px 0; }
+  ol.steps { counter-reset: step; list-style: none; padding: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 0 0 14px 46px; max-width: none; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: -1px; width: 30px; height: 30px; border-radius: 50%;
+                          border: 2px solid var(--ink); display: grid; place-items: center; font-weight: 700; font-size: .95rem; }
+  ol.steps > li > b:first-child { display: block; font-size: 1.05rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 16px 0; }
+  .cards a { display: block; padding: 12px 14px; border: 1px solid var(--soft); border-radius: 6px; text-decoration: none; color: var(--ink); background: var(--box); }
+  .cards a b { display: block; color: var(--link); text-decoration: underline; }
+  .cards a span { font-size: .92rem; color: var(--soft); }
+  mark { background: var(--mark); color: inherit; }
+  .top { font-size: .85rem; margin-top: 18px; }
+  #none { display: none; padding: 20px; border: 1px dashed var(--soft); border-radius: 6px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 28px 20px 80px; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .layout { display: block; }
+    nav, .top, #none { display: none !important; }
+    main { box-shadow: none; padding: 0; background: #fff; }
+    section.hidden, h2.part.hidden { display: block; }
+    section { break-inside: auto; }
+    h3, h4 { break-after: avoid; }
+    pre, table, .box { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Contents">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20 L18 8 L28 12 L14 24 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 20 L4 23 L14 27 L14 24 M14 27 L28 15 L28 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    Whetnotes guide
+  </div>
+  <label for="q" style="position:absolute;left:-9999px">Search the guide</label>
+  <input id="q" type="search" placeholder="Search the guide…" autocomplete="off">
+  <div id="q-count" aria-live="polite"></div>
+  <div id="toc"></div>
+</nav>
+
+<main>
+<div class="page">
+
+<header class="intro">
+  <h1>Whetnotes</h1>
+  <p class="lede">Notes and checklists in plain Markdown files you own, with reminders, repeats and a calendar built in. No account, no cloud, no plugins.</p>
+  <p>This guide starts with a short tutorial, then explains every part of the app. Search it with the box on the left, or press <kbd>F1</kbd> in Whetnotes to open it again. On a Mac, read <kbd>Cmd</kbd> wherever it says <kbd>Ctrl</kbd>.</p>
+  <div class="cards">
+    <a href="#install"><b>Install and open</b><span>Download it, or run it from the code</span></a>
+    <a href="#tutorial"><b>Your first ten minutes</b><span>A list, a reminder and a linked note</span></a>
+    <a href="#list"><b>Checklists</b><span>Items, sections, dates and repeats</span></a>
+    <a href="#notes"><b>Notes</b><span>Live writing, links and the graph</span></a>
+    <a href="#shortcuts"><b>Keyboard shortcuts</b><span>And the command palette</span></a>
+    <a href="#markdown"><b>Markdown reference</b><span>Everything it understands</span></a>
+  </div>
+</header>
+
+<h2 class="part" data-part="Getting started">Getting started</h2>
+
+<section id="what" data-title="What Whetnotes is">
+<h3>What Whetnotes is</h3>
+<p>A paper-style notes and checklist app, named after the whetstone. It used to be called Checklists.</p>
+<p>Every checklist is a Markdown file in the <code>checklists</code> folder, and every note is a Markdown file in the <code>notes</code> folder. Open and edit them in any text editor (VS Code, Notepad, Obsidian) and Whetnotes picks up the changes. Nothing is sent anywhere: the app is a small program that runs on your own computer, works with no internet connection, and saves as you go.</p>
+</section>
+
+<section id="install" data-title="Install and open">
+<h3>Install and open</h3>
+<h4>The downloaded app (easiest)</h4>
+<p>Download the latest version from the Releases page of the Whetnotes repository on GitHub. Nothing else needs installing.</p>
+<table>
+  <tr><th>Computer</th><th>What to do</th></tr>
+  <tr><td><b>Windows</b></td><td>Unzip <code>Whetnotes-…-windows.zip</code> anywhere and run <code>Whetnotes.exe</code>. The first time, SmartScreen may say it protected your PC: click <b>More info</b>, then <b>Run anyway</b>.</td></tr>
+  <tr><td><b>Mac</b> (Apple silicon)</td><td>Open <code>Whetnotes-…-mac.zip</code> and drag <code>Whetnotes.app</code> into Applications. The first time, macOS says it can't check it: open <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</td></tr>
+  <tr><td><b>Linux</b></td><td>Unpack <code>Whetnotes-…-linux.tar.gz</code> and run <code>Whetnotes/Whetnotes</code>. It opens in your web browser. To stop it, press <kbd>Ctrl</kbd>+<kbd>P</kbd> and choose <b>Quit Whetnotes</b>.</td></tr>
+</table>
+<p>The downloaded app keeps your lists and notes in a <code>Whetnotes</code> folder in Documents. To keep them somewhere else, such as a USB stick, make a folder called <code>Whetnotes data</code> next to the app and it uses that instead. Updating is just replacing the app: your data stays put.</p>
+
+<h4>Running it from the code</h4>
+<p>You need Python 3.10 or later.</p>
+<ul>
+  <li><b>Windows:</b> double-click <code>Open Whetnotes.bat</code>.</li>
+  <li><b>Mac:</b> double-click <code>Open Whetnotes.command</code> (see <a href="#mac">On a Mac</a> first).</li>
+  <li><b>Anywhere:</b> run <code>python whetnotes.py</code> and open <code>http://127.0.0.1:8767</code>.</li>
+</ul>
+<p>For a window of its own (no title bar, a tray icon, and a mini note that floats on top), install two packages once:</p>
+<pre><code>pip install --user pywebview pystray</code></pre>
+<p>Without them it opens in an Edge window instead. Everything else works the same, except quick add and reminder pop-ups, which need the tray.</p>
+</section>
+
+<section id="mac" data-title="On a Mac">
+<h3>On a Mac</h3>
+<p>The same folder works on a Mac. The easiest way to share it is to put the Whetnotes folder in OneDrive (or another cloud folder) and sign in with the same account on the Mac. Then:</p>
+<ol class="steps">
+  <li><b>Check for Python 3</b>Open Terminal and run <code>python3 --version</code>. If it isn't there, macOS offers to install it (or run <code>xcode-select --install</code>, which also installs Git).</li>
+  <li><b>Set it up once</b>In Terminal, type <code>cd </code>, drag the Whetnotes folder onto the Terminal window, press Enter, then run:
+<pre><code>chmod +x "Open Whetnotes.command"
+python3 -m pip install --user pywebview</code></pre></li>
+  <li><b>Open it</b>Double-click <code>Open Whetnotes.command</code>. It opens in its own window with the Mac's normal title bar. Closing the window quits it (there is no tray icon or mini note on a Mac).</li>
+</ol>
+<ul>
+  <li>Reminders appear in Notification Centre. Allow notifications for Script Editor or Terminal the first time.</li>
+  <li>Printing opens the note in your browser to print from there. Exports and Anki files go to Downloads.</li>
+  <li>In OneDrive on the Mac, set <b>Always keep on this device</b> for the Whetnotes folder, so the files are there when you're offline.</li>
+</ul>
+</section>
+
+<section id="tutorial" data-title="Your first ten minutes">
+<h3>Your first ten minutes</h3>
+<p>Follow these steps once and you'll have used the main parts of the app.</p>
+<ol class="steps">
+  <li><b>Make a list</b>Click <b>+ New list</b> (or press <kbd>Alt</kbd>+<kbd>L</kbd>) and call it <i>Admin</i>. Click under the title and type <code>Book room for parents' evening</code>, then press <kbd>Enter</kbd> for the next item.</li>
+  <li><b>Give an item a date</b>Type <code>Send minutes @fri 9am</code> and press <kbd>Enter</kbd>. When you finish the item, <code>@fri 9am</code> turns into a real date and time, such as <code>@2026-12-11 09:00</code>. See <a href="#dates">Typing dates</a>.</li>
+  <li><b>Make it repeat</b>Add <code>Check the shared inbox @every monday</code>. When you tick it, it moves on to next Monday instead of being ticked off. See <a href="#repeat">Repeating items</a>.</li>
+  <li><b>Add a section</b>Type <code>## Next week</code> on a line of its own to start a section. Drag items between sections, or use <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd> while editing an item.</li>
+  <li><b>Look at Today</b>Press <kbd>Alt</kbd>+<kbd>1</kbd>. The Today card gathers overdue items, items due in the next week and pinned items from every list. Press <kbd>Alt</kbd>+<kbd>2</kbd> for the calendar: drag an item to another day to change its date.</li>
+  <li><b>Write a note</b>Press <kbd>Alt</kbd>+<kbd>N</kbd> for a new note and call it <i>Parents' evening</i>. Type a heading (<code># Plan</code>), some bullet points, and a task: <code>- [ ] Print the sign-up sheet @mon</code>. That task now shows on Today and the calendar too.</li>
+  <li><b>Link things together</b>In the note, type <code>[[Ad</code> and pick <i>Admin</i> from the suggestions. Click the link to jump to the list. Under each note, <b>Linked mentions</b> shows what links to it.</li>
+  <li><b>Find anything</b>Press <kbd>Ctrl</kbd>+<kbd>O</kbd> and type part of a name to jump to any note or list. Press <kbd>Ctrl</kbd>+<kbd>P</kbd> for the command palette: type what you want to do (export, graph, theme designer…) and press <kbd>Enter</kbd>.</li>
+  <li><b>Try the quick add (Windows)</b>From any program, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, type <code>Ring IT about the projector @tomorrow 10am &gt; Admin</code> and press <kbd>Enter</kbd>. It lands on the Admin list.</li>
+  <li><b>Right-click everything</b>Almost everything has a right-click menu of what you can do with it. When you're not sure how to do something, right-click it.</li>
+</ol>
+<div class="box"><b>Tip</b><p>Open the <code>checklists</code> folder in Notepad or VS Code and look at the <i>Admin</i> file. It's ordinary Markdown, so you're never locked in.</p></div>
+</section>
+
+<section id="window" data-title="The window">
+<h3>The window</h3>
+<ul>
+  <li>Drag the strip along the top to move the window. Double-click it to maximise.</li>
+  <li>Buttons on the strip: Preferences, Mini note, Full screen (<kbd>F11</kbd>), Minimise, Maximise, Close.</li>
+  <li>Close hides Whetnotes in the system tray (bottom right, by the clock). The tray icon's menu has Open, Mini note, Quick add, Weekly review and Quit.</li>
+  <li>Drag the folded corner at the bottom right to resize.</li>
+</ul>
+</section>
+
+<section id="rightclick" data-title="Right-click menus">
+<h3>Right-click menus</h3>
+<p>Right-click almost anything for a menu of what you can do with it, opened where you clicked: an item, a section, a list in the side panel, a calendar day, a note or folder in the notes list, a link, a tag, a code block, an image, the note itself (switch Live / Markdown / Side by side / Read, version history, word goal…), and cards, lines and empty space on a canvas.</p>
+<ul>
+  <li><b>With text selected:</b> Copy, Search everywhere for it, or make a note with that name.</li>
+  <li><b>Anywhere else:</b> new list, folder, note or canvas, commands, jump to (<kbd>Ctrl</kbd>+<kbd>O</kbd>), find in all notes, search, graph, flashcards, export, keyboard shortcuts, preferences.</li>
+  <li>In boxes you type in, right-click gives the system's own menu (spelling, cut, copy, paste).</li>
+  <li>The menu key on the keyboard (or <kbd>Shift</kbd>+<kbd>F10</kbd>) opens the same menus.</li>
+</ul>
+</section>
+
+<h2 class="part" data-part="Checklists">Checklists</h2>
+
+<section id="list" data-title="Using a list">
+<h3>Using a list</h3>
+<p>Click a box to tick it. Click an item's text to edit it.</p>
+<table>
+  <tr><th>While editing</th><th>Does</th></tr>
+  <tr><td><kbd>Enter</kbd></td><td>New item below</td></tr>
+  <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Indent / outdent</td></tr>
+  <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the item</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Cancel</td></tr>
+  <tr><td><kbd>Backspace</kbd> on an empty item</td><td>Delete it</td></tr>
+</table>
+<ul>
+  <li><b>An item's … button:</b> due date and time, note, pin to Today, snooze, linked note page, not needed, delete. Also "Move to a note…" (it becomes a task in the note and still shows on Today and the calendar) and "Put on a canvas…".</li>
+  <li><b>A section's … button:</b> rename, colour, move, tick all, mark not needed, delete.</li>
+  <li><b>More:</b> edit as Markdown, rename, move to group, untick everything, print an A4 tick sheet, export as .md, export as plain .md, save as template, archive, list colour, delete.</li>
+  <li><b>Due soon</b> shows only items due in the next 7 days. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes. <kbd>/</kbd> jumps to search.</li>
+  <li>Items marked <b>not needed</b> (<code>- [-]</code>) are crossed out and don't count towards progress.</li>
+</ul>
+</section>
+
+<section id="dates" data-title="Typing dates">
+<h3>Typing dates</h3>
+<p>Write <code>@</code> and a date in an item. When you finish typing the item, these turn into real dates:</p>
+<pre><code>@today  @tomorrow  @fri  @next fri  @next week  @next month  @weekend  @in 3 days
+@25 dec  @12/1  (12 January)</code></pre>
+<p>Add a time after any of them for a reminder: <code>@fri 9am</code>, <code>@tomorrow 14:30</code>. In the file they're saved as <code>@2026-12-29</code> or <code>@2026-12-29 14:00</code>.</p>
+</section>
+
+<section id="repeat" data-title="Repeating items">
+<h3>Repeating items</h3>
+<p>Add <code>@every …</code> to an item. Ticking it moves it on to its next date instead of ticking it off, and records when you last did it.</p>
+<pre><code>@every day   @every weekday   @every monday   @every mon and thu   @every 2 weeks
+@every month   @every 15th   @every year   @daily   @weekly   @monthly</code></pre>
+<p>Give it a first date too (for example <code>@every monday @2026-12-14</code>), otherwise it counts from today. Repeating items show their next few dates faintly on the calendar, marked with a circular arrow.</p>
+</section>
+
+<section id="today" data-title="Today">
+<h3>Today</h3>
+<p>The Today card on the left gathers overdue items, items due in the next 7 days and pinned items from every list. Items ticked today stay there under "Done today".</p>
+<p>Tasks written in notes (<code>- [ ] Email Sam @2026-12-14 10:00</code>) show here too, marked "Note: <i>name</i>", and on the calendar and in reminders. Ticking, snoozing or dragging one to another day changes the line in the note. Tasks in notes with no date are listed under "Tasks in notes (no date)". Tasks inside <code>```</code> code blocks are ignored.</p>
+</section>
+
+<section id="quickadd" data-title="Quick add">
+<h3>Quick add <small>(Windows)</small></h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> from anywhere in Windows. A box opens in the middle of the screen. Type the item and press <kbd>Enter</kbd>; <kbd>Esc</kbd> closes it. It understands dates and a list name, and shows what it will do before you press Enter:</p>
+<pre><code>Chase Year 13 drafts @fri 9am #marking &gt; Admin</code></pre>
+<p><code>&gt; Admin</code> puts it on the list whose name starts with Admin. Otherwise it goes on the list chosen in the box. Items with no date are pinned to Today so they don't get lost. Change or turn off the shortcut in Preferences.</p>
+</section>
+
+<section id="mini" data-title="Mini note">
+<h3>Mini note <small>(Windows)</small></h3>
+<p>A small sticky note, kept on top of other windows. It shows Today, or any one list (click its name).</p>
+<ul>
+  <li>Tick items, or type in the bottom line to add one.</li>
+  <li>Double-click an item to open it in the full view. Right-click an item to snooze it.</li>
+  <li>The arrows button goes back to the full view. The window goes back to exactly its previous size and place, and the note remembers where you last put it.</li>
+</ul>
+</section>
+
+<section id="folders-lists" data-title="Folders and groups of lists">
+<h3>Folders and groups of lists</h3>
+<p>Right-click the list panel and choose <b>+ New folder for lists</b>, then drag lists onto the folder's heading (or More › "Move to folder…"). Folders are real folders inside <code>checklists</code>, so they show in File Explorer and Finder.</p>
+<ul>
+  <li>Drag a list onto "Other lists" (or any group heading) to take it out of its folder.</li>
+  <li>Right-click a folder's heading to add a list in it, rename it, export it or delete it (only when empty).</li>
+  <li>Groups (<code>&lt;!-- group: X --&gt;</code> on the title line) still work for lists not in a folder.</li>
+</ul>
+</section>
+
+<section id="list-templates" data-title="List templates">
+<h3>List templates</h3>
+<p>More › <b>Save as a template…</b> saves an unticked copy of the list (without dates, unless you ask). <b>+ New list › Start from</b> offers your templates. They're .md files in the <code>templates</code> folder.</p>
+<p>In a template, <code>{{date}}</code> becomes today's date, <code>{{date+7}}</code> the date a week on, <code>{{time}}</code> the time and <code>{{title}}</code> the new list's name:</p>
+<pre><code>- [ ] Send minutes @{{date+2}}</code></pre>
+</section>
+
+<section id="adding-lists" data-title="Adding lists from files">
+<h3>Adding lists from files</h3>
+<ul>
+  <li><b>Import .md</b>, or drag .md files onto the window: each becomes a new list.</li>
+  <li><b>Add from Markdown:</b> paste (or choose a file) to add items to the open list. Sections with the same name are merged and items already on the list are skipped.</li>
+  <li>Or save a .md file into the <code>checklists</code> folder. The app picks it up within a few seconds.</li>
+  <li>On a list, drop a file on an item to attach it.</li>
+</ul>
+</section>
+
+<section id="archive" data-title="Archive">
+<h3>Archive</h3>
+<p>More › <b>Archive this list</b> moves a finished list to <code>checklists/_archive</code>. Archived lists don't show in Today, the calendar or reminders, but they are searched. Restore one from the Archive card. When you tick the last item on a list, the message offers to archive it.</p>
+</section>
+
+<section id="review" data-title="Weekly review">
+<h3>Weekly review</h3>
+<p>The Review card (<kbd>Alt</kbd>+<kbd>4</kbd>) shows what you ticked this week, what's overdue, what's due the week after, and the notes you wrote. Step back through earlier weeks, or export the review as .md.</p>
+</section>
+
+<h2 class="part" data-part="Calendar and reminders">Calendar and reminders</h2>
+
+<section id="calendar" data-title="Calendar">
+<h3>Calendar</h3>
+<p>Month or Week (buttons at the top). Every item with a due date, from every list and note. Today is marked TODAY. Overdue items start with a warning sign, ticked ones with a tick.</p>
+<ul>
+  <li>Click a day to see its items underneath, tick them there, or add a new item due that day.</li>
+  <li>Drag an item to another day to change its date.</li>
+  <li>Any .ics calendar file you save in the <code>calendars</code> folder shows too (repeating events are not expanded).</li>
+</ul>
+<h4>Term dates</h4>
+<p><b>Term dates…</b> holds holidays and closures, one per line:</p>
+<pre><code>- 2026-12-21 to 2027-01-01 Christmas holiday
+- 2027-01-04 Training day</code></pre>
+<p>They show on the calendar, and the date picker warns you if a due date falls in one.</p>
+</section>
+
+<section id="reminders" data-title="Reminders">
+<h3>Reminders</h3>
+<p>While Whetnotes is running (it can sit in the tray):</p>
+<ul>
+  <li><b>Daily summary:</b> each day at a time you choose, a notification of what's due today and overdue.</li>
+  <li><b>Timed items</b> such as <code>@2026-12-29 14:00</code>: at the time, or 5 minutes to 2 hours before, a small pop-up note with Done, Snooze 1 hour, Tomorrow, Next week and Open. You can choose a plain system notification instead.</li>
+  <li><b>Weekly review</b> notification (Friday 15:00 unless you change it).</li>
+</ul>
+<p>Snooze is also on every item's … menu and on the mini note (right-click). Set all of these in Preferences, where there's a test button. Each reminder is sent only once. On Linux, reminders use the desktop's notifications.</p>
+</section>
+
+<section id="outlook" data-title="Outlook and other calendars">
+<h3>Outlook and other calendars</h3>
+<p>Calendar › <b>Show in Outlook…</b> gives a feed address (<code>http://127.0.0.1:8767/calendar.ics</code>).</p>
+<ul>
+  <li><b>Classic Outlook on this PC:</b> Calendar › Add calendar › From Internet, and paste it. It updates while Whetnotes is running.</li>
+  <li><b>New Outlook and Outlook on the web</b> can't reach your PC, so use <b>Download .ics snapshot</b> and import that instead.</li>
+</ul>
+<p>The feed is read-only.</p>
+</section>
+
+<h2 class="part" data-part="Notes">Notes</h2>
+
+<section id="notes" data-title="Notes: the basics">
+<h3>Notes: the basics</h3>
+<p>For anything that isn't a checklist. The panel on the left lists your notes in folders.</p>
+<ul>
+  <li><b>+ Note</b> and <b>+ Folder</b> add them; ▾ opens and closes a folder.</li>
+  <li>A folder's … menu makes a note or folder inside it, renames it, or deletes it (only when empty).</li>
+  <li>Drag a note onto a folder to move it, or use "Move to folder…" on the note's … menu. Folders are real folders inside <code>notes</code>.</li>
+  <li>Click the title to rename a note. Renaming updates links to it everywhere. It saves as you type.</li>
+  <li><b>Today</b> opens or makes a note named by date (for example <code>2026-12-08</code>), kept in the <code>Daily</code> folder.</li>
+</ul>
+<h4>Four ways to show a note</h4>
+<table>
+  <tr><th>Mode</th><th>What you see</th></tr>
+  <tr><td><b>Live</b></td><td>The note shows formatted. Click any paragraph, list, table or code block to change it as Markdown; click away (or <kbd>Esc</kbd>) and it shows formatted again. <kbd>↑</kbd> / <kbd>↓</kbd> at the edge of a part moves to the next one. "Click here to add to the end" starts a new paragraph.</td></tr>
+  <tr><td><b>Markdown</b></td><td>The whole note as plain Markdown.</td></tr>
+  <tr><td><b>Side by side</b></td><td>Markdown on the left, formatted on the right.</td></tr>
+  <tr><td><b>Read</b></td><td>Formatted, no editing (except ticking boxes).</td></tr>
+</table>
+<p><kbd>Ctrl</kbd>+<kbd>E</kbd> swaps between reading and writing.</p>
+<h4>While writing</h4>
+<ul>
+  <li><kbd>Enter</kbd> carries on a list (an empty item ends it). <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> indent list items.</li>
+  <li><kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> wraps <code>[[ ]]</code>.</li>
+  <li>Typing <kbd>/</kbd> at the start of a word offers things to put in: headings, lists, a table, a callout, code and maths blocks, a flashcard, a citation, today's date, or one of your templates.</li>
+  <li>Paste a link over selected text and it becomes <code>[text](link)</code>.</li>
+</ul>
+<p>Notes use the same Markdown as Obsidian, so the notes folder can be opened as an Obsidian vault.</p>
+</section>
+
+<section id="formatting" data-title="Formatting, maths, code and diagrams">
+<h3>Formatting, maths, code and diagrams</h3>
+<p>Headings, lists, tables, quotes, <code>- [ ]</code> boxes you can tick, <code>==highlight==</code> and <code>~~strike~~</code> all work.</p>
+<ul>
+  <li><b>Maths:</b> <code>$x^2$</code> inline, or <code>$$ … $$</code> on lines of their own (KaTeX). Dollar amounts like £5 or $10 are left alone.</li>
+  <li><b>Code with colours:</b> <code>```python</code>, <code>```java</code>, <code>```lisp</code> and most other languages (highlight.js).</li>
+  <li><b>Diagrams:</b> a <code>```mermaid</code> block draws a flowchart, sequence diagram, Gantt chart and so on.</li>
+  <li><b>Footnotes:</b> <code>text[^1]</code>, then <code>[^1]: The note.</code> on its own line anywhere. Or inline: <code>text^[The note.]</code>. They're numbered in order and listed at the end; click a number to jump to it.</li>
+  <li><b>Comments:</b> <code>%% like this %%</code> (or <code>%%</code> on a line, lines, then <code>%%</code>) are hidden when reading.</li>
+</ul>
+<h4>Callouts</h4>
+<pre><code>&gt; [!note] Title          (also tip, warning, question, example, quote, danger…)
+&gt; [!warning]- Title      (the - folds it shut, + folds it open)</code></pre>
+<p>KaTeX, highlight.js and Mermaid are kept in the <code>vendor</code> folder so they work offline.</p>
+</section>
+
+<section id="links" data-title="Links, embeds and mentions">
+<h3>Links, embeds and mentions</h3>
+<table>
+  <tr><th>Write</th><th>Gets you</th></tr>
+  <tr><td><code>[[Name]]</code></td><td>A link to a note or list, whichever folder it's in</td></tr>
+  <tr><td><code>[[MSc/Week 1]]</code></td><td>Picks one when two folders have a note with the same name</td></tr>
+  <tr><td><code>[[Name#Heading]]</code></td><td>Jumps to a heading</td></tr>
+  <tr><td><code>[[Name|text]]</code></td><td>Shows different text</td></tr>
+  <tr><td><code>![[Name]]</code>, <code>![[Name#Heading]]</code></td><td>Shows that note, or part of it, inline</td></tr>
+  <tr><td><code>![[List name]]</code></td><td>Shows the checklist in the note; its boxes can be ticked there</td></tr>
+  <tr><td><code>[[Note#^abc123]]</code></td><td>Links to one paragraph or list item (a block link)</td></tr>
+</table>
+<ul>
+  <li>Typing <code>[[</code> suggests names; <code>[[Name#</code> suggests its headings; <code>[[Note#^</code> suggests its paragraphs and list items (picking one adds <code>^abc123</code> to the end of it). Right-click a paragraph › "Copy a link to this block" does the same.</li>
+  <li>Hover over a link to preview it.</li>
+  <li>Drag a list from the left-hand panel onto a note to put it in.</li>
+  <li>Under each note: <b>Linked mentions</b> (what links here) and <b>Unlinked mentions</b> (notes that name it without linking; "Link it" makes the link).</li>
+  <li>A heading that other notes link to shows ← and the number; "Links to headings in this note" lists them.</li>
+</ul>
+</section>
+
+<section id="files" data-title="Pictures, PDFs and other files">
+<h3>Pictures, PDFs and other files</h3>
+<ul>
+  <li><b>Pictures:</b> paste a screenshot or drop an image into a note. It goes in <code>notes/attachments</code> and the note gets <code>![[file.png]]</code> (<code>![[file.png|300]]</code> sets the width).</li>
+  <li><b>Other files:</b> drop (or paste) a PDF, Word, PowerPoint, Excel, text, audio or video file into a note, or use "Attach a file" in the command palette. It's copied into <code>notes/attachments</code> (up to 400 MB) and shows as a card with Open and Show in folder. Audio and video play in the note.</li>
+  <li><b>PDFs:</b> "Read beside the note" opens the PDF on the right, so you can make notes while reading. Type a page number and "Link this page in the note" puts <code>[[Paper.pdf#page=12]]</code> in the note; clicking that link opens the PDF at page 12. Drag the reader's left edge to make it wider.</li>
+  <li><b>Dropping files on the notes list:</b> .md files become notes (drop on a folder to put them there). Pictures and other files dropped on a folder go into a new note there.</li>
+</ul>
+</section>
+
+<section id="organising" data-title="Properties, tags and bookmarks">
+<h3>Properties, tags and bookmarks</h3>
+<h4>Properties</h4>
+<p>A block between <code>---</code> lines at the very top of a note:</p>
+<pre><code>---
+tags: [msc, maths]
+status: draft
+---</code></pre>
+<p>In Live mode it shows as a small form. Each property has a type (Text, List, Number, Tick box, Date, Date and time): click the type to change it, and it's used for that property name in every note. "+ Add property" adds one; "Edit as text" shows the raw lines.</p>
+<h4>Tags</h4>
+<p>The Tags panel under the notes list shows every <code>#tag</code> (and <code>tags:</code> in properties). Click one to see only those notes.</p>
+<h4>Bookmarks</h4>
+<ul>
+  <li>☆ next to the title bookmarks a note: bookmarks stay at the top of the list.</li>
+  <li>Right-click a heading to bookmark it, use a folder's … menu to bookmark the folder, or "★ Bookmark this search" in search results.</li>
+  <li>"New bookmark group" (command palette) makes a group; a bookmark's right-click menu moves it into a group, renames or removes it.</li>
+  <li>They're saved in <code>notes/_bookmarks.json</code>, so they sync.</li>
+</ul>
+</section>
+
+<section id="note-templates" data-title="Note templates">
+<h3>Note templates</h3>
+<p>+ Note lets you start from a template. They're .md files in <code>notes/_templates</code>; three are made for you (Lecture notes, Meeting, Assignment plan). <code>{{title}}</code>, <code>{{date}}</code> and <code>{{time}}</code> are filled in. A template called <b>Daily</b> is used for Today's note.</p>
+</section>
+
+<section id="study" data-title="Study tools">
+<h3>Study tools</h3>
+<h4>Flashcards</h4>
+<p>Any line written <code>Question :: Answer</code> is a card. The Flashcards button (with the number due) or "Review this note's flashcards" on the … menu tests you.</p>
+<table>
+  <tr><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>Space</kbd></td><td>Shows the answer</td></tr>
+  <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again, Hard, Good, Easy (easy cards come back less often)</td></tr>
+</table>
+<p>Progress is kept in <code>notes/_flashcards.json</code>. "Export for Anki" saves a file for Anki's File › Import.</p>
+<h4>Citations</h4>
+<p>Export a .bib file from Zotero (or Mendeley) into the notes folder. Type <code>[@</code> to pick a source; <code>[@smith2020, p. 4]</code> shows (Smith and Jones, 2020, p. 4), and a Harvard reference list appears at the end of the note. A source that isn't in the .bib file is marked ⚠.</p>
+<h4>Word goal</h4>
+<p>From the … menu. Shows "1,234 of 2,000 words" and a bar under the title. Saved in the note as <code>word-goal: 2000</code>. Words in the properties block and code blocks aren't counted.</p>
+</section>
+
+<section id="search" data-title="Search, queries and bases">
+<h3>Search, queries and bases</h3>
+<p>Type in the search box to filter what you're looking at. Press <kbd>Enter</kbd> (or "Search everywhere") to search every list, note and the archive at once.</p>
+<h4>Search filters</h4>
+<p>These work in the search box, query blocks, bases and graph groups:</p>
+<pre><code>tag:#msc  path:MSc  file:week  "exact words"  -leave-out  this OR that  /regex/
+line:(both words)  section:(both words)  task-todo:essay  task-done:essay
+[status]  [status:draft]  [score:&gt;3]  [due:&lt;2027-01-01]</code></pre>
+<h4>Query blocks</h4>
+<p>A <code>```query</code> code block holding a search shows its results in the note, kept up to date.</p>
+<h4>Bases</h4>
+<p>"New base" (command palette or <kbd>/</kbd>) makes a table of notes: a <code>```base</code> block with a filter, a view (table, cards, list), columns (file, folder, tags, modified, words, links, backlinks or any property), sort, group and limit. Click a heading to sort, a cell to change that property in its note, and Filter… or + Column to change the base.</p>
+</section>
+
+<section id="workspace" data-title="Tabs, panes and layouts">
+<h3>Tabs, panes and layouts</h3>
+<ul>
+  <li><b>Tabs:</b> <kbd>Ctrl</kbd>+click a note or link (or middle-click) opens it in a new tab. Middle-click or × closes a tab; <kbd>Ctrl</kbd>+<kbd>Tab</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> move between them.</li>
+  <li><b>Right pane:</b> <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+click a link, or "Show in the right pane" on the … menu, shows a second note beside the first (reading, or as Markdown to edit). "Linked" makes links clicked in the main note open in the right pane. Swap swaps them over.</li>
+  <li><b>Own window:</b> "Open in its own window" (… menu or right-click a link) gives the note a window of its own, for example on a second screen.</li>
+  <li><b>Layouts:</b> "Save this layout" (command palette) keeps the tabs, right pane, PDF reader and how each note is shown. Load one from the command palette.</li>
+  <li><b>Outline</b> (≡ button, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>): a panel of the note's headings. Click to jump; drag a heading, or use ▲ ▼, to move it with everything under it.</li>
+  <li><b>Folding:</b> the ▾ beside a heading hides what's under it until the next heading of the same size; ▸ shows it again. Right-click the note for Fold all / Unfold all.</li>
+</ul>
+</section>
+
+<section id="editing-more" data-title="Editing tricks">
+<h3>Editing tricks</h3>
+<ul>
+  <li><b>Several cursors:</b> <kbd>Ctrl</kbd>+<kbd>D</kbd> picks the next match of the word or selection, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> every match, <kbd>Alt</kbd>+click or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> adds a cursor. Typing changes them all; <kbd>Esc</kbd> goes back to one.</li>
+  <li><b>Move selected text to a new note</b> (… menu or right-click): leaves a link, an embed or nothing.</li>
+  <li><b>Merge into another note</b> adds this note to the end of another, fixes links and bins this one.</li>
+  <li><b>Make a checklist from the note</b> (… menu): its bullet points become items.</li>
+</ul>
+</section>
+
+<section id="note-extras" data-title="Slides, audio, clipper and vaults">
+<h3>Slides, audio, clipper and vaults</h3>
+<ul>
+  <li><b>Slides:</b> "Present as slides" shows the note full screen, one slide per part between <code>---</code> lines. Arrow keys or <kbd>Space</kbd> move on; <kbd>Esc</kbd> ends.</li>
+  <li><b>Record audio:</b> "Record audio into this note" (command palette or … menu). Stop and save puts <code>![[Recording ….webm]]</code> in the note. The system asks once for the microphone.</li>
+  <li><b>Random note and unique note</b> (named by the date and time, such as <code>202612081430</code>) are in the command palette; "Folder for unique notes" sets where they go.</li>
+  <li><b>Web clipper:</b> "Clip a web page" saves a page's text as a note in <code>Clippings</code>, with its address, site and date as properties. Drag a link from a browser onto the notes list to clip it, or drag the "Clip to Whetnotes" button (in the clipper) onto your browser's bookmarks bar.</li>
+  <li><b>Vaults:</b> the Vault button above the notes list switches between notes folders. "New vault" makes one (in <code>Whetnotes/vaults</code>); "Open a folder as a vault" uses any folder, such as an Obsidian vault. Each vault has its own notes, attachments, templates, flashcards and bookmarks.</li>
+</ul>
+</section>
+
+<section id="graph" data-title="Graph">
+<h3>Graph</h3>
+<p><kbd>Ctrl</kbd>+<kbd>G</kbd> shows a map of links. Shapes tell you what each thing is:</p>
+<table>
+  <tr><th>Shape</th><th>Means</th></tr>
+  <tr><td>● circle</td><td>A note</td></tr>
+  <tr><td>■ square</td><td>A checklist</td></tr>
+  <tr><td>◌ dashed circle</td><td>Linked to, but not made yet</td></tr>
+</table>
+<ul>
+  <li>Click to open, drag to move, scroll to zoom. The lists under it do the same from the keyboard.</li>
+  <li><b>Only around</b> shows the open note and what links to it (1 to 3 steps out). <b>Filter</b> takes a search.</li>
+  <li><b>Colour groups</b> fill notes that match a search with a colour and its number, so you can tell groups apart without relying on colour.</li>
+</ul>
+</section>
+
+<section id="history" data-title="Version history, print and export">
+<h3>Version history, print and export</h3>
+<ul>
+  <li><b>Version history</b> (… menu): the daily copies from <code>_backups</code> (and Git versions, see <a href="#git">Git</a>), with changes marked − and +. Restoring keeps the current text in the history first.</li>
+  <li><b>Print or save as PDF</b> (… menu, or the command palette): choose "Save as PDF" as the printer.</li>
+  <li><b>Export all notes (.zip)</b> (right-click the notes list, the … menu or the command palette) makes a zip of every note and canvas, with the pictures and files they use, in Downloads. A notes folder's … menu exports just that folder.</li>
+  <li><b>Export all checklists (.zip)</b> is on a list's More menu; a folder of lists can be exported from its right-click menu.</li>
+</ul>
+</section>
+
+<h2 class="part" data-part="Canvas">Canvas</h2>
+
+<section id="canvas" data-title="Canvas">
+<h3>Canvas</h3>
+<p><b>+ Canvas</b> makes a board for laying things out. It's saved as a .canvas file in the notes folder, in the same format Obsidian uses, so Obsidian can open it too.</p>
+<h4>Adding things</h4>
+<ul>
+  <li>Double-click empty space for a text card (Markdown, <code>[[links]]</code> and <kbd>/</kbd> work in it).</li>
+  <li><b>+ Note</b>, or drag a note from the list, puts a note on the board, showing its text. Double-click it to open the note.</li>
+  <li>Drop an image, PDF or other file on the board to add it. Drag a checklist from the left-hand panel to show it as a card you can tick.</li>
+  <li><b>+ Group</b> draws a labelled box; moving the box moves the cards inside it.</li>
+</ul>
+<h4>Arranging</h4>
+<ul>
+  <li>Drag a card to move it, its corner to resize. Drag one of the dots on a card's edge to another card to join them with an arrow, or to empty space to make a new card joined to it.</li>
+  <li>Click a card or line for its bar: colour, edit, label, arrow heads, delete. <kbd>Delete</kbd> removes, arrow keys nudge, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
+  <li>Scroll to move around, <kbd>Ctrl</kbd>+scroll (or − Fit +) to zoom. <b>Snap</b> lines cards up on the grid.</li>
+  <li><b>Several cards:</b> <kbd>Shift</kbd>+click cards, or <kbd>Shift</kbd>+drag a box round them (<kbd>Ctrl</kbd>+<kbd>A</kbd> picks all). Then move, colour, group or delete them together. <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> copy, cut and paste cards (with the lines between them), also onto another canvas; <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates.</li>
+</ul>
+</section>
+
+<h2 class="part" data-part="Finding and commands">Finding and commands</h2>
+
+<section id="find" data-title="Find and replace">
+<h3>Find and replace</h3>
+<ul>
+  <li><kbd>Ctrl</kbd>+<kbd>F</kbd> in a note: type to find; <kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd> (or ↑ ↓) go to the next and previous match. The current match is underlined as well as coloured. Match case and Whole words narrow it down.</li>
+  <li>Replace changes the current match, Replace all every match (with Undo). <kbd>Ctrl</kbd>+<kbd>H</kbd> opens it ready to replace.</li>
+  <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (or "All notes") searches every note and lists the matching lines; click one to open it. Replace all then changes every note (with Undo).</li>
+  <li>Outside notes, <kbd>Ctrl</kbd>+<kbd>F</kbd> goes to the search box.</li>
+</ul>
+</section>
+
+<section id="shortcuts" data-title="Command palette and shortcuts">
+<h3>Command palette and shortcuts</h3>
+<p><kbd>Ctrl</kbd>+<kbd>P</kbd> opens the command palette: type what you want to do (new note, export, fold all, sync now…) and press <kbd>Enter</kbd>. Each command shows its shortcut if it has one.</p>
+<p><b>Keyboard shortcuts</b> (command palette, or <kbd>Ctrl</kbd>+<kbd>/</kbd>) lists them all. Click Change and press new keys; <kbd>Backspace</kbd> removes one. They're kept on each computer separately.</p>
+<table>
+  <tr><th>Keys</th><th>Does</th><th>Keys</th><th>Does</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Commands</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Jump to a note or list</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Find</td><td><kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Replace</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Find in all notes</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Read / write</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Graph</td><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Preferences</td></tr>
+  <tr><td><kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>4</kbd></td><td>Today, Calendar, Notes, Review</td><td><kbd>Alt</kbd>+<kbd>N</kbd></td><td>New note</td></tr>
+  <tr><td><kbd>Alt</kbd>+<kbd>L</kbd></td><td>New list</td><td><kbd>Alt</kbd>+<kbd>D</kbd></td><td>Today's note</td></tr>
+  <tr><td><kbd>/</kbd></td><td>Search</td><td><kbd>F1</kbd></td><td>This guide</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd></td><td>Quick add, from anywhere (Windows)</td><td><kbd>F11</kbd></td><td>Full screen</td></tr>
+</table>
+<p>In <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd> makes a note with the name you typed.</p>
+</section>
+
+<h2 class="part" data-part="Making it yours">Making it yours</h2>
+
+<section id="prefs" data-title="Preferences">
+<h3>Preferences</h3>
+<p>Theme (Paper, Legal pad, Graph paper, Kraft, Night desk, or one you made), text size, handwriting for items, mini note colour and whether it stays on top, reminders and the weekly review, the quick add shortcut, close to tray, and start with Windows.</p>
+<p>The look is saved in <code>settings.json</code> and shared between computers. Everything else is saved on each computer (see <a href="#two-computers">Using it on two computers</a>).</p>
+</section>
+
+<section id="themes" data-title="Theme designer">
+<h3>Theme designer</h3>
+<p>Preferences › Theme › <b>+ Make a theme…</b> (or "Theme designer" in the command palette). Start from a built-in theme, then change:</p>
+<table>
+  <tr><th>Tab</th><th>What you can change</th></tr>
+  <tr><td><b>Paper</b></td><td>Plain, lines, squares or dots; the pattern's colour and spacing; the speckle</td></tr>
+  <tr><td><b>Colours</b></td><td>The desk, paper, margin, top bar, text, links, borders, boxes, highlighter and so on</td></tr>
+  <tr><td><b>Fonts</b></td><td>Handwriting, writing, buttons and code, from the fonts on this computer</td></tr>
+  <tr><td><b>Markdown</b></td><td>A colour and font for page titles, body text, each heading level, bold, italic, links, tags, inline code, code blocks, quotes, tables, maths, footnotes and more</td></tr>
+  <tr><td><b>Code colours</b></td><td>Keywords, text in quotes, numbers, comments, names and attributes</td></tr>
+</table>
+<ul>
+  <li>Click a colour to change it: drag on the colour wheel, use the brightness slider, type a hex code, open the system colour picker, or "Pick from screen" to copy a colour from anywhere.</li>
+  <li>Each colour is also given in words (for example "dark blue"), so you don't have to judge it by eye.</li>
+  <li>The preview updates as you go, and <b>Can it be read?</b> warns about text that's hard to read against what's behind it.</li>
+  <li>A theme stays on this computer unless you tick <b>Sync this theme to my other computers</b>, which saves it in the <code>themes</code> folder so OneDrive or Git copies it across.</li>
+  <li><b>Export</b> saves a theme as a .json file to share; <b>Import a theme…</b> opens one in the designer to check before saving.</li>
+</ul>
+</section>
+
+<h2 class="part" data-part="Your files and syncing">Your files and syncing</h2>
+
+<section id="two-computers" data-title="Using it on two computers">
+<h3>Using it on two computers</h3>
+<p>Lists, notes, canvases, attachments and flashcard progress are all plain files, so whatever syncs the folder syncs everything. Use one of these, not both:</p>
+<ul>
+  <li><b>OneDrive (simplest):</b> both computers open the same folder. Changes arrive within a few seconds to a minute. If both computers change the same note before syncing, OneDrive keeps both and names one with the computer's name. Close the app on one computer before editing the same note on the other.</li>
+  <li><b>Git</b> (if one computer has no OneDrive): see <a href="#git">Git</a>.</li>
+</ul>
+<p>The look (theme, text size) is shared in <code>settings.json</code>. Settings that belong to one computer (window size, reminders, quick add key, Git sync) stay on that computer:</p>
+<ul>
+  <li>Windows: <code>%LOCALAPPDATA%\Whetnotes</code></li>
+  <li>Mac: <code>~/Library/Application Support/Whetnotes</code></li>
+</ul>
+<p>The file formats are written down in <code>DATA-FORMAT.md</code>.</p>
+</section>
+
+<section id="git" data-title="Git: history and syncing">
+<h3>Git: history and syncing</h3>
+<p>Preferences › <b>History and syncing with Git</b>. Saves a version of the lists, notes and the app itself every 10 minutes to 4 hours, but only when something has changed. The first time, it makes a hidden <code>.git</code> folder in the Whetnotes folder (<code>_backups</code>, <code>_bin</code> and <code>settings.json</code> are left out). "Save a version now" does it at once.</p>
+<h4>Syncing two computers with Git</h4>
+<ol class="steps">
+  <li><b>Make a repository</b>Make an empty <b>private</b> repository (for example on GitHub). Your notes go in it, so never make it public.</li>
+  <li><b>Connect this computer</b>In the Whetnotes folder run <code>git remote add origin &lt;address&gt;</code>, then tick <b>Sync with the other computer</b> and press <b>Sync now</b>.</li>
+  <li><b>Connect the other computer</b>Run <code>git clone &lt;address&gt; Whetnotes</code>, follow <a href="#mac">On a Mac</a> (steps 1 to 3) if it's a Mac, and tick the same box in Preferences there.</li>
+</ol>
+<p>Each sync saves a version, gets the other computer's changes, then sends this one's. It also syncs when the app opens. If the same note changed on both, this computer's copy stays and the other one is saved beside it as "<i>name</i> (from other computer)" to compare and tidy up. "Sync now" is also in the command palette.</p>
+</section>
+
+<section id="folders" data-title="The folders">
+<h3>The folders</h3>
+<p>Run from the code, these sit next to <code>whetnotes.py</code>. The downloaded app keeps them in Documents/Whetnotes (or a <code>Whetnotes data</code> folder next to the app).</p>
+<table>
+  <tr><th>Folder</th><th>Holds</th></tr>
+  <tr><td><code>checklists</code></td><td>Your lists, and folders of lists (with <code>_backups</code>, <code>_bin</code> and <code>_archive</code> inside)</td></tr>
+  <tr><td><code>notes</code></td><td>Your notes and canvases, with <code>_backups</code>, <code>_bin</code>, <code>_templates</code>, <code>attachments</code> (pictures, PDFs and other files), <code>_flashcards.json</code>, <code>_bookmarks.json</code> and any .bib files</td></tr>
+  <tr><td><code>templates</code></td><td>Lists to start new ones from</td></tr>
+  <tr><td><code>calendars</code></td><td>Term dates (.md) and any .ics calendars to show on the calendar</td></tr>
+  <tr><td><code>vaults</code></td><td>Extra vaults made with "New vault" (only if you make one)</td></tr>
+  <tr><td><code>themes</code></td><td>Themes you chose to sync (only if you have)</td></tr>
+  <tr><td><code>vendor</code></td><td>KaTeX, highlight.js and Mermaid, for maths, code and diagrams. Leave it alone</td></tr>
+</table>
+</section>
+
+<section id="safety" data-title="Safety and backups">
+<h3>Safety and backups</h3>
+<ul>
+  <li>Deleted files go to a <code>_bin</code> folder inside their folder.</li>
+  <li>One copy of each file per day is kept in <code>_backups</code> inside each folder (the last 20 days per file).</li>
+  <li>If a file is changed in another program while the app is open, the app reloads it rather than overwriting it. If you were typing in it at the time, your version is kept as a copy.</li>
+</ul>
+</section>
+
+<section id="markdown" data-title="Markdown reference for lists">
+<h3>Markdown reference for lists</h3>
+<table>
+  <tr><th>Write</th><th>Means</th></tr>
+  <tr><td><code># Title</code></td><td>The first heading is the list's title</td></tr>
+  <tr><td><code>## Section</code></td><td>Starts a section</td></tr>
+  <tr><td><code>- [ ] Item</code></td><td>An item</td></tr>
+  <tr><td><code>- [x] Item</code></td><td>A ticked item</td></tr>
+  <tr><td><code>- [-] Item</code></td><td>Not needed (doesn't count towards progress)</td></tr>
+  <tr><td><code>&nbsp;&nbsp;- [ ] Sub-item</code></td><td>Indent with spaces to nest</td></tr>
+  <tr><td><code>- [ ] Item #tag</code></td><td><code>#word</code> is a tag. Click it to filter</td></tr>
+  <tr><td><code>- [ ] Item @2026-12-29</code></td><td>A due date</td></tr>
+  <tr><td><code>- [ ] Item @2026-12-29 14:00</code></td><td>With a time, for a reminder</td></tr>
+  <tr><td><code>- [ ] Item @every monday</code></td><td>Repeats</td></tr>
+  <tr><td><code>- [ ] Item [[Note name]]</code></td><td>Links to a note or list</td></tr>
+  <tr><td>Indented text under an item</td><td>That item's note</td></tr>
+</table>
+<p><code>**bold**</code>, <code>*italic*</code>, <code>`code`</code>, links and email addresses work inside items. Any other line is kept and shown as a note.</p>
+<h4>What the app adds</h4>
+<p>The app keeps a few things in comments at the end of a line, which other Markdown apps hide:</p>
+<pre><code># Title &lt;!-- pink; group: Personal --&gt;              list colour and group
+## Section &lt;!-- blue --&gt;                             tape colour
+- [x] Item &lt;!-- done 2026-12-07; pin --&gt;             when it was ticked, pinned to Today
+- [ ] Item @every monday &lt;!-- last 2026-12-07 --&gt;    when a repeating item was last done</code></pre>
+<p>More › <b>Export as plain .md</b> takes these out for use elsewhere.</p>
+</section>
+
+<div id="none">Nothing in the guide matches that. Try fewer or different words.</div>
+
+</div>
+</main>
+</div>
+
+<script>
+(() => {
+  const sections = [...document.querySelectorAll("main section")];
+  const parts = [...document.querySelectorAll("h2.part")];
+  const toc = document.getElementById("toc");
+
+  // Contents list, built from the sections so it can't go out of step.
+  let ul = null;
+  const links = new Map();
+  for (const el of document.querySelectorAll("h2.part, main section")) {
+    if (el.matches("h2.part")) {
+      const h = document.createElement("h2");
+      h.textContent = el.dataset.part;
+      toc.append(h);
+      ul = document.createElement("ul");
+      toc.append(ul);
+    } else {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#" + el.id;
+      a.textContent = el.dataset.title;
+      li.append(a);
+      ul.append(li);
+      links.set(el, a);
+      const top = document.createElement("p");
+      top.className = "top";
+      top.innerHTML = '<a href="#">Back to the top</a>';
+      el.append(top);
+    }
+  }
+
+  // Bold marker on the section you're reading (not colour alone).
+  const seen = new Set();
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+    const first = sections.find(s => seen.has(s));
+    if (!first) return;
+    links.forEach(a => a.classList.remove("here"));
+    links.get(first).classList.add("here");
+  }, { rootMargin: "0px 0px -60% 0px" });
+  sections.forEach(s => io.observe(s));
+
+  // Search: hide sections that don't match every word, and mark the matches.
+  const q = document.getElementById("q"), count = document.getElementById("q-count"), none = document.getElementById("none");
+  const original = new Map(sections.map(s => [s, s.innerHTML]));
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function mark(node, re) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    const test = new RegExp(re.source, "i");
+    while (walker.nextNode()) if (test.test(walker.currentNode.nodeValue)) hits.push(walker.currentNode);
+    for (const t of hits) {
+      const span = document.createElement("span");
+      span.innerHTML = t.nodeValue.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])).replace(re, "<mark>$1</mark>");
+      t.replaceWith(...span.childNodes);
+    }
+  }
+  function search() {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const s of sections) {
+      s.innerHTML = original.get(s);
+      const ok = words.every(w => s.textContent.toLowerCase().includes(w));
+      s.classList.toggle("hidden", !ok);
+      links.get(s).parentElement.classList.toggle("hidden", !ok);
+      if (ok) shown++;
+      if (ok && words.length) mark(s, new RegExp("(" + words.map(esc).join("|") + ")", "gi"));
+    }
+    for (const p of parts) {
+      let el = p.nextElementSibling, any = false;
+      while (el && el.tagName === "SECTION") { if (!el.classList.contains("hidden")) any = true; el = el.nextElementSibling; }
+      p.classList.toggle("hidden", !any);
+    }
+    toc.querySelectorAll("h2").forEach(h => h.style.display = h.nextElementSibling.querySelector("li:not(.hidden)") ? "" : "none");
+    document.querySelector("header.intro").style.display = words.length ? "none" : "";
+    none.style.display = shown ? "none" : "block";
+    count.textContent = words.length ? (shown === 1 ? "1 section matches" : shown + " sections match") : "";
+  }
+  let timer;
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 120); });
+  q.addEventListener("keydown", e => {
+    if (e.key === "Escape") { q.value = ""; search(); }
+    if (e.key === "Enter") { const s = sections.find(s => !s.classList.contains("hidden")); if (s) s.scrollIntoView(); }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+  });
+})();
+</script>
+</body>
+</html>

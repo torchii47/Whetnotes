@@ -1173,7 +1173,7 @@ dialog.theme-dlg{max-width:min(1180px,97vw)}
       If a note was changed on both computers, this computer's copy stays and the other is saved beside it as “(from other computer)”.
       <b>Only use Git sync if the other computer does not open this same folder through OneDrive.</b> With OneDrive on both, OneDrive does the syncing; leave “Sync with the other computer” off.</p>
   </div></fieldset>
-  <p>Shortcuts: F11 full screen · Ctrl+Z undo · / search. Drag the top strip to move the window and the folded corner to resize it.</p>
+  <p>Shortcuts: F1 user guide · F11 full screen · Ctrl+Z undo · / search. Drag the top strip to move the window and the folded corner to resize it.</p>
   <div class="buttons"><button class="btn primary" value="ok">Done</button></div>
 </form></dialog>
 
@@ -3602,6 +3602,7 @@ const ACTIONS = [
   {id:"switcher", group:"General", name:"Jump to a note or list", key:"Mod+O", run:() => openSwitcher()},
   {id:"search", group:"General", name:"Search everything", key:"/", run:() => $("#search").focus()},
   {id:"shortcuts", group:"General", name:"Keyboard shortcuts", key:"Mod+/", run:() => openKeys()},
+  {id:"guide", group:"General", name:"User guide (how to use Whetnotes)", key:"F1", run:() => openGuide()},
   {id:"prefs", group:"General", name:"Preferences", key:"Mod+,", run:() => openPrefs()},
   {id:"today", group:"Go to", name:"Today", key:"Alt+1", run:() => openView("today")},
   {id:"calendar", group:"Go to", name:"Calendar", key:"Alt+2", run:() => openView("calendar")},
@@ -3668,6 +3669,10 @@ const ACTIONS = [
 ];
 const actionKey = a => prefs.keys && a.id in prefs.keys ? prefs.keys[a.id] : a.key;
 const keyLabel = k => k ? k.split("+").map(p => p === "Mod" ? MOD : p === "Alt" && IS_MAC ? "Option" : p).join("+") : "";
+function openGuide(){
+  if (window.pywebview) api("POST", "/api/open-browser", {path:"/guide"}).then(() => toast("Opened the guide in your browser."), () => toast("Could not open the browser."));
+  else window.open("/guide", "_blank");
+}
 function comboOf(e){
   let k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key;
   if (["Control", "Meta", "Alt", "Shift"].includes(k)) return "";

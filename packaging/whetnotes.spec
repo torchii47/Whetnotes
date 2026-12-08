@@ -13,7 +13,7 @@ VERSION = os.environ.get("WHETNOTES_VERSION", "0.0.0").lstrip("v")
 a = Analysis(
     [str(ROOT / "whetnotes.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "vendor"), "vendor")],
+    datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "Guide.html"), "."), (str(ROOT / "vendor"), "vendor")],
     excludes=["tkinter", "test"],
     noarchive=False,
 )
