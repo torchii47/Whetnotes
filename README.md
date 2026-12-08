@@ -17,7 +17,9 @@ Get the latest version from the **Releases** page (on the right of the repositor
 - **Mac (Apple silicon):** download `Whetnotes-…-mac.zip`, open it, and drag `Whetnotes.app` into Applications. The first time, macOS says it can't check the app for malicious software: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 - **Linux:** download `Whetnotes-…-linux.tar.gz`, unpack it, and run `Whetnotes/Whetnotes`. It opens in your web browser. Use **Quit Whetnotes** in the command palette (Ctrl+P) to stop it. Reminders use `notify-send` if your desktop has it.
 
-The downloaded app keeps your checklists and notes in a `Whetnotes` folder in your Documents folder. To keep them somewhere else (on a USB stick, say), make a folder called `Whetnotes data` next to the app, and it uses that instead. Updating is just replacing the app; your data stays where it is.
+The downloaded app keeps your checklists and notes in a `Whetnotes` folder in your Documents folder. To keep them somewhere else, such as OneDrive, iCloud Drive or a USB stick, choose the folder in Preferences › Where your notes are kept. Updating is just replacing the app; your data stays where it is.
+
+To sync your computers, either choose the same cloud folder on each, or use Preferences › Set up syncing… with a private Git repository (for example on GitHub): paste its address on each computer and Whetnotes does the rest.
 
 The builds aren't signed with a paid developer certificate, which is why Windows and macOS warn the first time.
 

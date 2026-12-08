@@ -352,8 +352,13 @@ dialog::backdrop{background:rgba(40,30,15,.45)}
 .dlg p{margin:6px 0 12px;font-size:14px;color:var(--ink-soft);line-height:1.5}
 .dlg label{font-size:14px}
 .dlg .field{display:block;margin:10px 0 4px;font-weight:600}
-.dlg textarea,.dlg input[type=text],.dlg input[type=date]{width:100%;font-family:var(--mono);font-size:13.5px;border:1.5px solid var(--line);border-radius:6px;padding:10px;background:var(--surface);color:var(--ink)}
+.dlg textarea,.dlg input[type=text],.dlg input[type=password],.dlg input[type=date]{width:100%;font-family:var(--mono);font-size:13.5px;border:1.5px solid var(--line);border-radius:6px;padding:10px;background:var(--surface);color:var(--ink)}
 .dlg input[type=text],.dlg input[type=date]{font-family:var(--serif);font-size:18px}
+.dlg .pathbox{display:block;font-family:var(--mono);font-size:13px;padding:8px 10px;border:1.5px dashed var(--line);border-radius:6px;background:var(--surface);overflow-wrap:anywhere}
+.dlg .notice{margin:4px 0;padding:8px 10px;border:1.5px solid var(--ink-soft);border-left-width:5px;border-radius:4px;font-size:13.5px;color:var(--ink);line-height:1.45}
+.dlg ol.setup{margin:4px 0 8px;padding-left:22px;font-size:14px;line-height:1.5}.dlg ol.setup li{margin:6px 0}
+.dlg ul.facts{margin:4px 0 10px;padding-left:20px;font-size:14px;line-height:1.5}
+.dlg h3{font-size:17px;margin:14px 0 4px}
 .dlg textarea{min-height:300px;resize:vertical;line-height:1.5}
 .dlg .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
 .dlg .col{display:flex;flex-direction:column;gap:9px;margin:12px 0}
@@ -1165,13 +1170,22 @@ dialog.theme-dlg{max-width:min(1180px,97vw)}
     <label><input type="checkbox" id="pref-tray"> The close button hides Whetnotes in the system tray (quit from the tray icon)</label>
     <label><input type="checkbox" id="pref-startup"> Start with Windows, in the tray</label>
   </div></fieldset>
+  <fieldset><legend>Where your notes are kept</legend><div class="col">
+    <span style="font-size:14px">On this computer, your lists and notes are in:</span>
+    <code id="pref-data-path" class="pathbox"></code>
+    <div id="pref-data-msg" class="notice" hidden></div>
+    <div class="row"><button type="button" class="btn" id="pref-data-choose">Choose a different folder…</button><button type="button" class="btn" id="pref-data-show">Show in folder</button><button type="button" class="btn" id="pref-data-default" hidden>Go back to the usual folder</button></div>
+    <p style="margin:0">To sync through OneDrive, iCloud Drive or Dropbox, choose a folder inside it, then choose the same folder in Whetnotes on your other computers. Each computer remembers its own choice.</p>
+  </div></fieldset>
   <fieldset><legend>History and syncing with Git</legend><div class="col">
+    <div class="row" style="margin:0"><span><b>Online repository:</b> <span id="pref-git-remote">none</span></span><button type="button" class="btn" id="pref-git-setup">Set up syncing…</button><button type="button" class="btn" id="pref-git-stop" hidden>Stop syncing</button></div>
+    <div id="pref-git-cloud" class="notice" hidden></div>
     <label><input type="checkbox" id="pref-git"> Save a version of the lists and notes with Git every <select id="pref-git-every" style="font:inherit;font-size:14px"></select></label>
-    <label><input type="checkbox" id="pref-git-push"> Sync with the other computer through the Git remote: get its changes, then send this one's (for example a private GitHub repository)</label>
+    <label><input type="checkbox" id="pref-git-push"> Sync with the online repository: get the other computers' changes, then send this one's</label>
     <div class="row"><button type="button" class="btn" id="pref-git-now">Save a version now</button><button type="button" class="btn" id="pref-git-sync">Sync now</button><span id="pref-git-msg" style="font-size:13px"></span></div>
-    <p style="margin:0">Versions appear in a note's <b>…</b> menu under Version history. Git keeps them in a hidden .git folder in the Whetnotes folder; _backups, _bin and settings.json are left out.
-      If a note was changed on both computers, this computer's copy stays and the other is saved beside it as “(from other computer)”.
-      <b>Only use Git sync if the other computer does not open this same folder through OneDrive.</b> With OneDrive on both, OneDrive does the syncing; leave “Sync with the other computer” off.</p>
+    <p style="margin:0">Versions appear in a note's <b>…</b> menu under Version history. Git keeps them in a hidden .git folder in your notes folder; the app's own files, _backups, _bin and settings.json are left out.
+      If a note was changed on two computers, this computer's copy stays and the other is saved beside it as “(from other computer)”.
+      <b>Use Git or a cloud folder for syncing, not both on the same folder.</b></p>
   </div></fieldset>
   <p>Shortcuts: F1 user guide · F11 full screen · Ctrl+Z undo · / search. Drag the top strip to move the window and the folded corner to resize it.</p>
   <div class="buttons"><button class="btn primary" value="ok">Done</button></div>
@@ -1244,6 +1258,39 @@ dialog.theme-dlg{max-width:min(1180px,97vw)}
   <input type="text" id="switch-input" autocomplete="off" placeholder="Type part of a name">
   <ul id="switch-list" class="switch-list" role="listbox" aria-label="Matches"></ul>
   <p>↑ ↓ to choose · Enter to open · Shift+Enter makes a new note with what you typed · Esc to close</p>
+</form></dialog>
+
+<dialog id="dlg-datafolder"><form method="dialog" class="dlg">
+  <h2>Keep your notes here?</h2>
+  <code id="df-path" class="pathbox"></code>
+  <ul id="df-facts" class="facts"></ul>
+  <label id="df-copy-wrap"><input type="checkbox" id="df-copy" checked> Copy my lists, notes and settings there (the originals stay where they are, as a spare copy)</label>
+  <div class="buttons"><button class="btn primary" value="ok" id="df-ok">Use this folder</button><button class="btn" value="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="dlg-gitsetup"><form method="dialog" class="dlg">
+  <h2>Set up syncing</h2>
+  <p>Syncing keeps your computers in step through a private online repository, for example on GitHub. Do this on each computer, with the same repository.</p>
+  <ol class="setup">
+    <li><b>Make an empty, private repository</b> (once, on the first computer). <a href="https://github.com/new" target="_blank" rel="noopener">Make one on GitHub</a>: choose <b>Private</b>, and leave README, .gitignore and licence unticked. Your notes go in it, so never make it public.</li>
+    <li><b>Paste its address below.</b> Copy it from the repository's page (the <b>Code</b> button).</li>
+  </ol>
+  <label class="field" for="gs-url">Repository address</label>
+  <input type="text" id="gs-url" placeholder="https://github.com/your-name/my-notes.git" autocomplete="off" spellcheck="false">
+  <div id="gs-cloud" class="notice" hidden></div>
+  <p style="font-size:13px">If this computer already has notes and the repository has notes from another computer, they're combined. Where the same note was changed on both, both copies are kept.</p>
+  <div id="gs-auth" hidden>
+    <h3>Sign in</h3>
+    <p style="margin-top:0">This computer needs permission to use the repository. On GitHub, use a token instead of your password:
+      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">make a token on GitHub</a>, give it a name, set <b>Repository access</b> to <b>Only select repositories</b> and pick your notes repository, then under <b>Repository permissions</b> set <b>Contents</b> to <b>Read and write</b>. Generate it and paste it below.
+      It's kept in this computer's own password store (Windows Credential Manager or the Mac keychain), not in your notes.</p>
+    <label class="field" for="gs-user">Username</label>
+    <input type="text" id="gs-user" autocomplete="username" spellcheck="false">
+    <label class="field" for="gs-token">Token</label>
+    <input type="password" id="gs-token" autocomplete="off">
+  </div>
+  <p id="gs-msg" role="status" aria-live="polite" style="font-weight:600"></p>
+  <div class="buttons"><button type="button" class="btn primary" id="gs-go">Connect</button><button class="btn" value="cancel" id="gs-close">Cancel</button></div>
 </form></dialog>
 
 <dialog id="dlg-confirm" class="small"><form method="dialog" class="dlg">
@@ -3603,6 +3650,8 @@ const ACTIONS = [
   {id:"search", group:"General", name:"Search everything", key:"/", run:() => $("#search").focus()},
   {id:"shortcuts", group:"General", name:"Keyboard shortcuts", key:"Mod+/", run:() => openKeys()},
   {id:"guide", group:"General", name:"User guide (how to use Whetnotes)", key:"F1", run:() => openGuide()},
+  {id:"sync-setup", group:"App", name:"Set up syncing with Git", key:"", run:() => openGitSetup()},
+  {id:"data-folder", group:"App", name:"Choose where your notes are kept", key:"", run:() => chooseDataFolder()},
   {id:"prefs", group:"General", name:"Preferences", key:"Mod+,", run:() => openPrefs()},
   {id:"today", group:"Go to", name:"Today", key:"Alt+1", run:() => openView("today")},
   {id:"calendar", group:"Go to", name:"Calendar", key:"Alt+2", run:() => openView("calendar")},
@@ -5777,7 +5826,7 @@ function openPrefs(){
   captureStatus();
   $("#pref-git").checked = !!settings.gitSync; $("#pref-git-push").checked = !!settings.gitPush;
   $("#pref-git-every").innerHTML = [[10, "10 minutes"], [30, "30 minutes"], [60, "hour"], [120, "2 hours"], [240, "4 hours"]].map(([v, t]) => `<option value="${v}"${+settings.gitEvery === v ? " selected" : ""}>${t}</option>`).join("");
-  gitStatus();
+  gitStatus(); dataFolderStatus();
   dialog("#dlg-prefs", null, () => {});
 }
 $("#dlg-prefs").addEventListener("change", e => {
@@ -5808,7 +5857,121 @@ function gitText(r){
   if (!r.available) return IS_MAC ? "⚠ Git is not installed. In Terminal run: xcode-select --install" : "⚠ Git is not installed on this PC.";
   return [r.last ? `Last: ${r.last}. ${r.message}` : r.repo ? "Ready." : "No versions saved yet.", r.repo ? (r.remote ? "Remote linked." : "No remote linked, so versions stay on this PC.") : ""].join(" ").trim();
 }
-async function gitStatus(){ const el = $("#pref-git-msg"); try { el.textContent = gitText(await api("GET", "/api/git")); } catch { el.textContent = ""; } }
+async function gitStatus(info){
+  const el = $("#pref-git-msg");
+  try { info ||= await api("GET", "/api/git"); } catch { el.textContent = ""; return; }
+  el.textContent = gitText(info);
+  $("#pref-git-remote").textContent = info.remote || "none";
+  $("#pref-git-setup").textContent = info.remote ? "Change…" : "Set up syncing…";
+  $("#pref-git-stop").hidden = !info.remote;
+  $("#pref-git").checked = !!settings.gitSync; $("#pref-git-push").checked = !!settings.gitPush;
+  const c = $("#pref-git-cloud");
+  c.hidden = !(info.cloud && info.repo);
+  c.textContent = info.cloud ? `⚠ Your notes folder is inside ${info.cloud}. If another computer opens this same folder through ${info.cloud}, don't also sync it with Git there: use one or the other.` : "";
+}
+
+/* ---------- where the notes are kept ---------- */
+async function dataFolderStatus(){
+  let d; try { d = await api("GET", "/api/data-folder"); } catch { return; }
+  $("#pref-data-path").textContent = d.path;
+  $("#pref-data-default").hidden = !d.chosen || d.fixed;
+  $("#pref-data-choose").disabled = d.fixed;
+  const m = $("#pref-data-msg"), lines = [];
+  if (d.missing) lines.push(`⚠ The folder chosen on this computer (${d.missing}) can't be found, so Whetnotes is using the usual one. Plug in the drive or choose the folder again.`);
+  if (d.fixed) lines.push("The folders are set by how Whetnotes was started, so they can't be changed here.");
+  if (d.cloud) lines.push(`✓ Inside ${d.cloud}: choose the same folder on your other computers and ${d.cloud} keeps them in step.`);
+  m.hidden = !lines.length; m.textContent = lines.join(" ");
+}
+async function pickFolder(title){
+  let path = null;
+  if (typeof window.pywebview?.api?.pick_folder === "function") path = await shell.call("pick_folder");
+  if (!path){ const v = await ask({title, text:"", textLabel:IS_MAC ? "The folder's full path, e.g. /Users/me/Library/CloudStorage/OneDrive/Whetnotes" : "The folder's full path, e.g. C:\\Users\\me\\OneDrive\\Whetnotes", ok:"Next"}); path = v?.text || null; }
+  return path;
+}
+async function chooseDataFolder(){
+  const path = await pickFolder("Where should your notes be kept?");
+  if (!path) return;
+  let c; try { c = await api("POST", "/api/data-folder", {action:"check", path}); } catch (e){ toast(e.message || "Can't use that folder."); return; }
+  if (c.same){ toast("Your notes are already kept there."); return; }
+  const git = await api("GET", "/api/git").catch(() => ({}));
+  const facts = [];
+  const count = [c.lists && `${c.lists} list${c.lists === 1 ? "" : "s"}`, c.notes && `${c.notes} note${c.notes === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
+  if (c.hasData) facts.push(`It already has Whetnotes ${count ? `notes in it (${count})` : "settings in it"}. Whetnotes will use those. The notes you have now stay where they are.`);
+  else if (!c.exists) facts.push("The folder will be made.");
+  else if (!c.empty) facts.push("It has other files in it. Whetnotes adds its own folders (checklists, notes and so on) beside them.");
+  else facts.push("It's empty.");
+  if (c.cloud) facts.push(`✓ It's inside ${c.cloud}, so your other computers can use it too: choose the same folder in Whetnotes there.`);
+  if (c.cloud && (c.git || (git.remote && !c.hasData))) facts.push(`⚠ Git syncing would come with it. With ${c.cloud} doing the syncing, stop Git syncing afterwards (Preferences › Stop syncing), or keep the notes outside ${c.cloud}.`);
+  if (!c.cloud && !c.hasData) facts.push("It isn't inside OneDrive, iCloud Drive or Dropbox, so only this computer will see it unless you set up Git syncing.");
+  const ok = await new Promise(res => dialog("#dlg-datafolder", () => {
+    $("#df-path").textContent = c.path;
+    $("#df-facts").innerHTML = facts.map(f => `<li>${esc(f)}</li>`).join("");
+    $("#df-copy-wrap").hidden = c.hasData; $("#df-copy").checked = true;
+  }, v => res(v === "ok")));
+  if (!ok) return;
+  await switchDataFolder({action:"use", path, copy:!c.hasData && $("#df-copy").checked});
+}
+async function switchDataFolder(body){
+  state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
+  for (let i = 0; i < 60 && busy(); i++) await new Promise(r => setTimeout(r, 50));
+  try {
+    const r = await api("POST", "/api/data-folder", body);
+    toast(r.copied ? "Copied your notes and switched folder." : "Switched folder.");
+    setTimeout(() => location.reload(), 700);
+  } catch (e){ toast(e.message || "Could not use that folder."); }
+}
+$("#pref-data-choose").onclick = () => chooseDataFolder();
+$("#pref-data-show").onclick = () => api("POST", "/api/data-folder", {action:"show"}).catch(() => toast("Could not open the folder."));
+$("#pref-data-default").onclick = async () => {
+  if (!await confirmBox("Go back to the usual folder?", "Whetnotes will use its usual folder on this computer again. The folder you chose isn't changed or deleted.", "Go back")) return;
+  switchDataFolder({action:"default"});
+};
+
+/* ---------- setting up Git syncing ---------- */
+function openGitSetup(){
+  dialog("#dlg-gitsetup", async () => {
+    $("#gs-msg").textContent = ""; $("#gs-auth").hidden = true; $("#gs-token").value = ""; $("#gs-go").textContent = "Connect"; $("#gs-go").disabled = false;
+    $("#gs-go").onclick = gitConnect;
+    const info = await api("GET", "/api/git").catch(() => ({}));
+    $("#gs-url").value = info.remote || "";
+    const c = $("#gs-cloud"); c.hidden = !info.cloud;
+    c.textContent = info.cloud ? `⚠ Your notes folder is inside ${info.cloud}. That's fine if only this computer opens it. If your other computers open the same folder through ${info.cloud}, they're already in step: you don't need Git syncing too.` : "";
+    if (!info.available) $("#gs-msg").textContent = IS_MAC ? "⚠ Git isn't installed. In Terminal run: xcode-select --install, then try again." : "⚠ Git isn't installed on this computer. Install Git for Windows (git-scm.com), then try again.";
+    setTimeout(() => $("#gs-url").focus(), 0);
+  }, () => { gitStatus(); });
+}
+$("#gs-url").addEventListener("input", () => {
+  const m = $("#gs-url").value.match(/^https:\/\/github\.com\/([^/]+)\//i);
+  if (m && !$("#gs-user").value) $("#gs-user").value = m[1];
+});
+async function gitConnect(){
+  const url = $("#gs-url").value.trim(), msg = $("#gs-msg"), go = $("#gs-go");
+  if (!url){ msg.textContent = "⚠ Paste the repository's address first."; $("#gs-url").focus(); return; }
+  const signin = !$("#gs-auth").hidden && $("#gs-token").value.trim();
+  if (!$("#gs-auth").hidden && !signin){ msg.textContent = "⚠ Paste the token first."; $("#gs-token").focus(); return; }
+  state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
+  go.disabled = true; msg.textContent = signin ? "Signing in and connecting…" : "Connecting… (a sign-in window may open)";
+  let r;
+  try {
+    r = signin ? await api("POST", "/api/git-signin", {url, username:$("#gs-user").value.trim(), token:$("#gs-token").value.trim()})
+               : await api("POST", "/api/git-connect", {url});
+  } catch (e){ r = {ok:false, message:e.message || "Could not run Git."}; }
+  go.disabled = false; $("#gs-token").value = "";
+  if (r.ok){
+    msg.textContent = "✓ " + r.message;
+    settings.gitSync = true; settings.gitPush = true;
+    go.textContent = "Done"; go.onclick = () => { $("#dlg-gitsetup").close(); if (r.got) location.reload(); else refresh(true); };
+    return;
+  }
+  msg.textContent = "⚠ " + r.message;
+  if (r.needAuth){ $("#gs-auth").hidden = false; go.textContent = "Sign in and connect"; setTimeout(() => ($("#gs-user").value ? $("#gs-token") : $("#gs-user")).focus(), 0); }
+}
+for (const id of ["#gs-url", "#gs-user", "#gs-token"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#gs-go").click(); } });
+$("#pref-git-setup").onclick = () => openGitSetup();
+$("#pref-git-stop").onclick = async () => {
+  if (!await confirmBox("Stop syncing?", "This computer stops sending and getting changes. Your notes stay here, and the online repository isn't changed. Versions are still saved on this computer.", "Stop syncing")) return;
+  try { const r = await api("POST", "/api/git-connect", {action:"disconnect"}); settings.gitPush = false; toast(r.message); gitStatus(r.info); } catch { toast("Could not stop syncing."); }
+};
 $("#pref-git-sync").onclick = async () => {
   const el = $("#pref-git-msg"); el.textContent = "Syncing…";
   try { const r = await api("POST", "/api/git-commit", {push:true}); el.textContent = (r.ok === false ? "⚠ " : "✓ ") + gitText(r); refresh(true); } catch { el.textContent = "⚠ Could not run Git."; }

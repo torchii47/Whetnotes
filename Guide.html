@@ -138,7 +138,7 @@
   <tr><td><b>Mac</b> (Apple silicon)</td><td>Open <code>Whetnotes-…-mac.zip</code> and drag <code>Whetnotes.app</code> into Applications. The first time, macOS says it can't check it: open <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</td></tr>
   <tr><td><b>Linux</b></td><td>Unpack <code>Whetnotes-…-linux.tar.gz</code> and run <code>Whetnotes/Whetnotes</code>. It opens in your web browser. To stop it, press <kbd>Ctrl</kbd>+<kbd>P</kbd> and choose <b>Quit Whetnotes</b>.</td></tr>
 </table>
-<p>The downloaded app keeps your lists and notes in a <code>Whetnotes</code> folder in Documents. To keep them somewhere else, such as a USB stick, make a folder called <code>Whetnotes data</code> next to the app and it uses that instead. Updating is just replacing the app: your data stays put.</p>
+<p>The downloaded app keeps your lists and notes in a <code>Whetnotes</code> folder in Documents. To keep them somewhere else, such as OneDrive or a USB stick, see <a href="#data-folder">Where your notes are kept</a>. Updating is just replacing the app: your data stays put.</p>
 
 <h4>Running it from the code</h4>
 <p>You need Python 3.10 or later.</p>
@@ -617,12 +617,24 @@ line:(both words)  section:(both words)  task-todo:essay  task-done:essay
 
 <h2 class="part" data-part="Your files and syncing">Your files and syncing</h2>
 
+<section id="data-folder" data-title="Where your notes are kept">
+<h3>Where your notes are kept</h3>
+<p>Preferences › <b>Where your notes are kept</b> shows the folder this computer uses (also in the command palette: "Choose where your notes are kept").</p>
+<ul>
+  <li><b>Choose a different folder…</b> picks another one. If it's empty, Whetnotes offers to copy your lists, notes and settings there; the originals stay where they were as a spare copy. If it already has Whetnotes notes in it (from another computer, say), Whetnotes uses those.</li>
+  <li>Whetnotes tells you if the folder is inside OneDrive, iCloud Drive, Dropbox or Google Drive.</li>
+  <li><b>Go back to the usual folder</b> undoes the choice. Nothing is deleted.</li>
+  <li>Each computer remembers its own choice. If the folder can't be found (a USB stick that isn't plugged in), Whetnotes says so and uses the usual folder until it's back.</li>
+</ul>
+<p>Without a choice, the downloaded app uses Documents/Whetnotes (or a <code>Whetnotes data</code> folder next to the app), and Whetnotes run from the code uses the folder <code>whetnotes.py</code> is in.</p>
+</section>
+
 <section id="two-computers" data-title="Using it on two computers">
 <h3>Using it on two computers</h3>
 <p>Lists, notes, canvases, attachments and flashcard progress are all plain files, so whatever syncs the folder syncs everything. Use one of these, not both:</p>
 <ul>
-  <li><b>OneDrive (simplest):</b> both computers open the same folder. Changes arrive within a few seconds to a minute. If both computers change the same note before syncing, OneDrive keeps both and names one with the computer's name. Close the app on one computer before editing the same note on the other.</li>
-  <li><b>Git</b> (if one computer has no OneDrive): see <a href="#git">Git</a>.</li>
+  <li><b>A cloud folder (simplest):</b> on each computer, choose the same folder inside OneDrive, iCloud Drive or Dropbox in <a href="#data-folder">Where your notes are kept</a>. Changes arrive within a few seconds to a minute. If both computers change the same note before syncing, the cloud service keeps both and names one after the computer. Close the app on one computer before editing the same note on the other.</li>
+  <li><b>Git</b> (works anywhere, and keeps a full history): see <a href="#git">Git</a>.</li>
 </ul>
 <p>The look (theme, text size) is shared in <code>settings.json</code>. Settings that belong to one computer (window size, reminders, quick add key, Git sync) stay on that computer:</p>
 <ul>
@@ -635,18 +647,22 @@ line:(both words)  section:(both words)  task-todo:essay  task-done:essay
 <section id="git" data-title="Git: history and syncing">
 <h3>Git: history and syncing</h3>
 <p>Preferences › <b>History and syncing with Git</b>. Saves a version of your lists, notes, templates and calendars every 10 minutes to 4 hours, but only when something has changed. The first time, it makes a hidden <code>.git</code> folder in the Whetnotes folder. The app's own files, <code>_backups</code>, <code>_bin</code> and <code>settings.json</code> are left out, so the repository holds only your data. "Save a version now" does it at once.</p>
-<h4>Syncing two computers with Git</h4>
+<h4>Syncing your computers with Git</h4>
+<p>Git needs to be installed: Git for Windows on a PC, or run <code>xcode-select --install</code> in Terminal on a Mac.</p>
 <ol class="steps">
-  <li><b>Make a repository</b>Make an empty <b>private</b> repository (for example on GitHub). Your notes go in it, so never make it public.</li>
-  <li><b>Connect this computer</b>In the Whetnotes folder run <code>git remote add origin &lt;address&gt;</code>, then tick <b>Sync with the other computer</b> and press <b>Sync now</b>.</li>
-  <li><b>Connect the other computer</b>Install the downloaded app there (see <a href="#install">Install and open</a>), but don't open it yet. In Terminal or Git Bash, go to your Documents folder and run <code>git clone &lt;address&gt; Whetnotes</code>. The downloaded app keeps its data in Documents/Whetnotes, so it picks up your notes straight away. Open it and tick the same box in Preferences there.</li>
+  <li><b>Make a repository</b>Make an empty <b>private</b> repository, for example on GitHub (no README, .gitignore or licence). Your notes go in it, so never make it public.</li>
+  <li><b>Connect the first computer</b>Preferences › <b>Set up syncing…</b> (or "Set up syncing with Git" in the command palette). Paste the repository's address and press <b>Connect</b>. Your notes are sent up and syncing is turned on.</li>
+  <li><b>Connect each other computer</b>Install Whetnotes there, open it, and do the same with the same address. The notes come down. If that computer already had notes, they're combined, and where the same note was changed on both, both copies are kept.</li>
 </ol>
+<h4>Signing in</h4>
+<p>On Windows, a GitHub sign-in window may open the first time; sign in and Windows remembers it. If Whetnotes says the repository didn't let this computer in (usual on a Mac), it shows a <b>Sign in</b> step: make a token on GitHub with access to just your notes repository and <b>Contents: Read and write</b>, then paste your username and the token. The token is kept in the computer's password store (Windows Credential Manager or the Mac keychain).</p>
+<p>Saves are labelled "Whetnotes" rather than with your name or email, so GitHub's email privacy setting never blocks them. <b>Stop syncing</b> disconnects this computer; your notes stay where they are.</p>
 <p>Each sync saves a version, gets the other computer's changes, then sends this one's. It also syncs when the app opens. If the same note changed on both, this computer's copy stays and the other one is saved beside it as "<i>name</i> (from other computer)" to compare and tidy up. "Sync now" is also in the command palette.</p>
 </section>
 
 <section id="folders" data-title="The folders">
 <h3>The folders</h3>
-<p>Run from the code, these sit next to <code>whetnotes.py</code>. The downloaded app keeps them in Documents/Whetnotes (or a <code>Whetnotes data</code> folder next to the app).</p>
+<p>These are inside your notes folder (see <a href="#data-folder">Where your notes are kept</a>).</p>
 <table>
   <tr><th>Folder</th><th>Holds</th></tr>
   <tr><td><code>checklists</code></td><td>Your lists, and folders of lists (with <code>_backups</code>, <code>_bin</code> and <code>_archive</code> inside)</td></tr>

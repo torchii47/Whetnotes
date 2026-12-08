@@ -60,8 +60,9 @@ def documents_dir():
     return docs if docs.is_dir() else Path.home()
 
 
-def data_home():
-    """Where checklists, notes and settings.json live. The script keeps them beside itself.
+def default_home():
+    """Where checklists, notes and settings.json live unless another folder is chosen in Preferences.
+    The script keeps them beside itself.
     The packaged app can't (its folder is replaced on update, and on a Mac it is inside the .app),
     so it uses a 'Whetnotes data' folder beside the program if there is one (portable use),
     otherwise Documents/Whetnotes."""
@@ -76,16 +77,6 @@ def data_home():
     return documents_dir() / "Whetnotes"
 
 
-HERE = data_home()
-PORT = int(env("PORT", "8767"))
-LIST_DIR = Path(env("DIR", HERE / "checklists"))
-NOTES_DIR = Path(env("NOTES_DIR", HERE / "notes"))
-TEMPLATE_DIR = Path(env("TEMPLATES_DIR", HERE / "templates"))
-CAL_DIR = Path(env("CAL_DIR", HERE / "calendars"))
-ARCHIVE_DIR = LIST_DIR / "_archive"
-SETTINGS_FILE = Path(env("SETTINGS", HERE / "settings.json"))
-
-
 def default_state_dir():
     """Per-computer files (what reminders were sent, window size): never in OneDrive."""
     return state_base() / "Whetnotes"
@@ -93,7 +84,7 @@ def default_state_dir():
 
 def state_base():
     if IS_WIN:
-        return Path(os.environ.get("LOCALAPPDATA", HERE))
+        return Path(os.environ.get("LOCALAPPDATA", Path.home()))
     if IS_MAC:
         return Path.home() / "Library" / "Application Support"
     return Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
@@ -118,6 +109,38 @@ if "WHETNOTES_STATE" not in os.environ and "CHECKLISTS_STATE" not in os.environ:
     move_old_state()
 STATE_DIR = Path(env("STATE", default_state_dir()))
 LOCAL_SETTINGS_FILE = STATE_DIR / "settings-local.json"
+
+# Folders set in the environment (tests, special set-ups) are fixed: the data folder can't then be changed in the app.
+FIXED_FOLDERS = any(os.environ.get(p + n) for p in ("WHETNOTES_", "CHECKLISTS_")
+                    for n in ("DIR", "NOTES_DIR", "SETTINGS", "TEMPLATES_DIR", "CAL_DIR", "GIT_ROOT"))
+
+
+def chosen_home():
+    """The data folder chosen in Preferences on this computer: (folder or None, the chosen path even if it has gone)."""
+    if FIXED_FOLDERS:
+        return None, ""
+    try:
+        want = json.loads(LOCAL_SETTINGS_FILE.read_text(encoding="utf-8")).get("dataFolder")
+    except (OSError, ValueError, AttributeError):
+        return None, ""
+    if not isinstance(want, str) or not want.strip():
+        return None, ""
+    return (Path(want) if Path(want).is_dir() else None), want
+
+
+CHOSEN_HOME, CHOSEN_PATH = chosen_home()
+CHOSEN_MISSING = CHOSEN_PATH if CHOSEN_PATH and CHOSEN_HOME is None else ""   # e.g. a USB stick that isn't plugged in
+
+HERE = CHOSEN_HOME or default_home()
+PORT = int(env("PORT", "8767"))
+LIST_DIR = Path(env("DIR", HERE / "checklists"))
+NOTES_DIR = Path(env("NOTES_DIR", HERE / "notes"))
+TEMPLATE_DIR = Path(env("TEMPLATES_DIR", HERE / "templates"))
+CAL_DIR = Path(env("CAL_DIR", HERE / "calendars"))
+ARCHIVE_DIR = LIST_DIR / "_archive"
+SETTINGS_FILE = Path(env("SETTINGS", HERE / "settings.json"))
+
+
 FOLDERS = {"lists": LIST_DIR, "notes": NOTES_DIR, "templates": TEMPLATE_DIR, "calendars": CAL_DIR, "archive": ARCHIVE_DIR}
 FALLBACK_NAMES = {"lists": "Checklist", "notes": "Note", "templates": "Template", "calendars": "Term dates", "archive": "Checklist"}
 KEEP_BACKUPS = 20          # per checklist
@@ -148,7 +171,7 @@ MAX_UPLOAD = 400 * 1024 * 1024
 # Settings that belong to one computer, kept in STATE_DIR rather than the shared settings.json.
 LOCAL_KEYS = ("window", "miniGeom", "startWithWindows", "captureKey", "lastMini", "closeToTray", "miniOnTop",
               "gitSync", "gitEvery", "gitPush", "notify", "notifySummary", "summaryTime", "notifyLead",
-              "reminderPopup", "weeklyReview", "reviewDay", "reviewTime", "vaults", "vault", "localTheme")
+              "reminderPopup", "weeklyReview", "reviewDay", "reviewTime", "vaults", "vault", "localTheme", "dataFolder")
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 LOCK = threading.Lock()
 CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; "
@@ -312,6 +335,131 @@ def use_vault(path):
     CARDS_FILE = NOTES_DIR / "_flashcards.json"
     BOOKMARKS_FILE = NOTES_DIR / "_bookmarks.json"
     FOLDERS["notes"] = NOTES_DIR
+
+
+def use_home(path):
+    """Point every data path at another folder, while the app is running."""
+    global HERE, LIST_DIR, TEMPLATE_DIR, CAL_DIR, ARCHIVE_DIR, SETTINGS_FILE, MAIN_NOTES_DIR, GIT_ROOT
+    HERE = Path(path)
+    LIST_DIR, TEMPLATE_DIR, CAL_DIR = HERE / "checklists", HERE / "templates", HERE / "calendars"
+    ARCHIVE_DIR, SETTINGS_FILE = LIST_DIR / "_archive", HERE / "settings.json"
+    MAIN_NOTES_DIR, GIT_ROOT = HERE / "notes", HERE
+    FOLDERS.update(lists=LIST_DIR, templates=TEMPLATE_DIR, calendars=CAL_DIR, archive=ARCHIVE_DIR)
+    use_vault(MAIN_NOTES_DIR)
+    GIT_STATE.update(last=None, message="", ok=None)
+
+
+def cloud_service(path):
+    """The name of the cloud service that syncs this folder (OneDrive, iCloud Drive, Dropbox, Google Drive), or ""."""
+    try:
+        p = Path(path).expanduser().resolve()
+    except OSError:
+        return ""
+    home = Path.home()
+    places = []
+    for key in ("OneDriveCommercial", "OneDriveConsumer", "OneDrive"):
+        if os.environ.get(key):
+            places.append(("OneDrive", Path(os.environ[key])))
+    places += [("iCloud Drive", home / "Library" / "Mobile Documents"), ("iCloud Drive", home / "iCloudDrive"),
+               ("Dropbox", home / "Dropbox"), ("Google Drive", home / "Google Drive")]
+    storage = home / "Library" / "CloudStorage"             # where a Mac keeps OneDrive, Dropbox and Google Drive
+    if storage.is_dir():
+        for d in storage.iterdir():
+            n = d.name.lower()
+            places.append(("OneDrive" if n.startswith("onedrive") else "Dropbox" if n.startswith("dropbox")
+                           else "Google Drive" if n.startswith("googledrive") else d.name, d))
+    if IS_MAC and (home / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Documents").is_dir():
+        places += [("iCloud Drive", home / "Documents"), ("iCloud Drive", home / "Desktop")]   # Desktop & Documents in iCloud
+    for name, root in places:
+        try:
+            if p == root.resolve() or root.resolve() in p.parents:
+                return name
+        except OSError:
+            continue
+    return ""
+
+
+def folder_summary(path):
+    """What is in a folder someone might keep their notes in."""
+    p = Path(path)
+    lists = len([x for x in (p / "checklists").rglob("*.md") if not any(part.startswith("_") for part in x.relative_to(p / "checklists").parts)]) if (p / "checklists").is_dir() else 0
+    notes = len([x for x in (p / "notes").rglob("*.md") if not any(part.startswith("_") or part == "attachments" for part in x.relative_to(p / "notes").parts)]) if (p / "notes").is_dir() else 0
+    other = [x.name for x in p.iterdir()] if p.is_dir() else []
+    return {"path": str(p), "exists": p.is_dir(), "lists": lists, "notes": notes,
+            "hasData": bool(lists or notes or (p / "settings.json").exists()),
+            "empty": p.is_dir() and not other, "git": (p / ".git").exists(), "cloud": cloud_service(p),
+            "sourceCode": (p / ".gitignore").exists() and "whetnotes-source-code" in (p / ".gitignore").read_text(encoding="utf-8", errors="replace")}
+
+
+def data_folder_info():
+    return {**folder_summary(HERE), "default": str(default_home()), "chosen": bool(CHOSEN_PATH) and not CHOSEN_MISSING,
+            "missing": CHOSEN_MISSING, "fixed": FIXED_FOLDERS}
+
+
+DATA_ITEMS = ("checklists", "notes", "templates", "calendars", "themes", "vaults", "settings.json", ".git", ".gitignore")
+
+
+def data_folder_action(data):
+    """Check a folder, or start using it (copying the current notes there if asked). Returns (status, body)."""
+    global CHOSEN_PATH, CHOSEN_MISSING
+    if FIXED_FOLDERS:
+        return 409, {"error": "The folders are fixed by how Whetnotes was started, so they can't be changed here."}
+    action = data.get("action")
+    if action == "default":
+        target = default_home()
+    else:
+        raw = str(data.get("path") or "").strip().strip('"')
+        if not raw:
+            return 400, {"error": "Choose a folder first."}
+        target = Path(raw).expanduser()
+        if not target.is_absolute():
+            return 400, {"error": "Give the folder's full path, for example C:\\Users\\me\\OneDrive\\Whetnotes."}
+    try:
+        target = target.resolve()
+        here = HERE.resolve()
+    except OSError:
+        return 400, {"error": "That folder can't be reached."}
+    if not target.exists() and not target.parent.is_dir():
+        return 400, {"error": "That folder doesn't exist, and neither does the folder it would go in."}
+    if target != here and here in target.parents:
+        return 400, {"error": "Choose a folder outside the one your notes are in now."}
+    info = folder_summary(target)
+    if info["sourceCode"]:
+        return 400, {"error": "That folder is a copy of the Whetnotes source code. Keep your notes in a folder of their own."}
+    if action == "check":
+        return 200, {**info, "same": target == here}
+    if action not in ("use", "default"):
+        return 400, {"error": "Unknown action"}
+    if target == here:
+        return 200, {**data_folder_info(), "copied": 0}
+    copied = 0
+    with LOCK:
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+            if data.get("copy") and not info["hasData"]:
+                for name in DATA_ITEMS:
+                    src = here / name
+                    if (target / name).exists():
+                        continue
+                    if src.is_dir():
+                        shutil.copytree(src, target / name)
+                        copied += 1
+                    elif src.is_file():
+                        shutil.copy2(src, target / name)
+                        copied += 1
+            local = read_json(LOCAL_SETTINGS_FILE)
+            if action == "default":
+                local.pop("dataFolder", None)
+            else:
+                local["dataFolder"] = str(target)
+            local["vault"] = "Notes"
+            STATE_DIR.mkdir(parents=True, exist_ok=True)
+            write_text(LOCAL_SETTINGS_FILE, json.dumps(local, indent=1, ensure_ascii=False))
+        except (OSError, shutil.Error) as err:
+            return 500, {"error": f"Could not use that folder: {err}"}
+        CHOSEN_PATH, CHOSEN_MISSING = ("" if action == "default" else str(target)), ""
+        use_home(target)
+    return 200, {**data_folder_info(), "copied": copied}
 
 
 def start_vault():
@@ -1088,15 +1236,20 @@ def bib_entries():
 GIT_STATE = {"last": None, "message": "", "ok": None, "busy": False}
 
 
-def git(*args, timeout=60):
+GIT_ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}   # never wait for a password typed in a terminal nobody can see
+
+
+def git(*args, timeout=60, input=None):
     try:
-        return subprocess.run(["git", *args], cwd=GIT_ROOT, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout, creationflags=NO_WINDOW)
+        return subprocess.run(["git", *args], cwd=GIT_ROOT, capture_output=True, text=True, encoding="utf-8", input=input,
+                              errors="replace", timeout=timeout, creationflags=NO_WINDOW, env=GIT_ENV)
     except (OSError, subprocess.SubprocessError):
         return None
 
 
 def git_available():
+    if not GIT_ROOT.is_dir():
+        return bool(shutil.which("git"))
     r = git("--version", timeout=10)
     return bool(r and r.returncode == 0)
 
@@ -1125,7 +1278,7 @@ def git_pull():
             git("merge", "--abort")
             raise RuntimeError("Git could not merge: " + ((r.stderr or r.stdout).strip()[:200] if r else ""))
         for f in files:
-            theirs = subprocess.run(["git", "show", f":3:{f}"], cwd=GIT_ROOT, capture_output=True, creationflags=NO_WINDOW)
+            theirs = subprocess.run(["git", "show", f":3:{f}"], cwd=GIT_ROOT, capture_output=True, creationflags=NO_WINDOW, env=GIT_ENV)
             p = GIT_ROOT / f
             if theirs.returncode == 0:
                 copy = p.with_name(f"{p.stem} (from other computer){p.suffix}")
@@ -1152,9 +1305,9 @@ def git_commit(push=False):
         return GIT_STATE
     GIT_STATE["busy"] = True
     try:
+        GIT_ROOT.mkdir(parents=True, exist_ok=True)     # first, or Git can't run in it
         if not git_available():
             raise RuntimeError("Git is not installed on this computer." + (" Run: xcode-select --install" if IS_MAC else ""))
-        GIT_ROOT.mkdir(parents=True, exist_ok=True)
         marker = GIT_ROOT / ".gitignore"
         if marker.exists() and "whetnotes-source-code" in marker.read_text(encoding="utf-8", errors="replace"):
             raise RuntimeError("This folder is a copy of the Whetnotes source code, so Git here belongs to the code, not your notes. "
@@ -1168,8 +1321,8 @@ def git_commit(push=False):
             write_text(ignore, "__pycache__/\n_backups/\n_bin/\n*.tmp\n.DS_Store\nsettings.json\n*.lnk\n"
                                "\n# The app itself: this repository is for notes and lists only\n"
                                "whetnotes.py\nindex.html\nGuide.html\nDATA-FORMAT.md\nOpen Whetnotes.bat\nOpen Whetnotes.command\nvendor/\npackaging/\n")
-        r = git("config", "user.email")
-        if not r or not r.stdout.strip():          # no identity set up: use a neutral one for this folder only
+        r = git("config", "--local", "user.email")
+        if not r or not r.stdout.strip():          # a neutral name for this folder only: GitHub refuses pushes that show a hidden email
             git("config", "user.name", "Whetnotes")
             git("config", "user.email", "whetnotes@localhost")
         with LOCK:
@@ -1225,7 +1378,136 @@ def git_info():
     on = (GIT_ROOT / ".git").exists()
     remote = git("remote", "get-url", "origin", timeout=10) if on else None
     return {**{k: v for k, v in GIT_STATE.items() if k != "busy"}, "available": git_available(), "repo": on,
-            "remote": remote.stdout.strip() if remote and remote.returncode == 0 else ""}
+            "remote": remote.stdout.strip() if remote and remote.returncode == 0 else "", "cloud": cloud_service(GIT_ROOT)}
+
+
+# Online repositories: https (signed in through the computer's password store), SSH, or a folder (a USB stick or network drive).
+GIT_URL = re.compile(r"^(https://[^\s/@]+(:\d+)?/\S+|ssh://\S+|[\w.-]+@[\w.-]+:[^\s:]\S*|file:///\S+|[A-Za-z]:[\\/].+|/\S.*|\\\\\S+)$")
+AUTH_WORDS = ("authentication failed", "could not read username", "could not read password", "terminal prompts disabled",
+              "invalid username or password", "repository not found", "permission denied", "access denied", "not authorized",
+              "returned error: 401", "returned error: 403", "403", "401")
+NET_WORDS = ("could not resolve host", "failed to connect", "timed out", "network is unreachable", "connection refused",
+             "unable to access")
+
+
+def git_problem(err, url):
+    """Turn Git's error into (plain message, whether signing in might fix it)."""
+    low = (err or "").lower()
+    if any(w in low for w in AUTH_WORDS):
+        if url.startswith("https://"):
+            return ("The repository didn't let this computer in. Either the address is wrong, or this computer needs to "
+                    "sign in: use the sign-in step below."), True
+        return ("The repository didn't let this computer in. For an SSH address this computer needs an SSH key added to "
+                "your account, or use the https:// address instead."), False
+    if any(w in low for w in NET_WORDS) and "repository not found" not in low:
+        return "Couldn't reach the repository. Check the address and the internet connection.", False
+    line = next((l.strip() for l in (err or "").splitlines() if l.strip()), "no answer")
+    return "Git couldn't connect: " + line[:200], False
+
+
+def git_branch():
+    r = git("symbolic-ref", "--short", "HEAD")
+    return r.stdout.strip() if r and r.returncode == 0 else ""
+
+
+def git_connect(url):
+    """Link this folder to an online repository and sync with it. Works on the first computer (sends the notes up)
+    and on the next ones (gets the notes, and combines them with any already here)."""
+    url = str(url or "").strip()
+    if not url or url.startswith("-") or "::" in url or not GIT_URL.match(url):
+        return {"ok": False, "message": "That doesn't look like a repository address. Copy the https:// address from the repository's page."}
+    first = git_commit(False)                     # makes the repository if needed and saves what is here now
+    if first.get("ok") is False:
+        return {"ok": False, "message": first.get("message", "Git could not start.")}
+    if GIT_STATE["busy"]:
+        return {"ok": False, "message": "Git is busy. Try again in a moment."}
+    GIT_STATE["busy"] = True
+    try:
+        has = git("remote", "get-url", "origin")
+        git("remote", "set-url" if has and has.returncode == 0 else "add", "origin", url)
+        r = git("ls-remote", "--symref", "origin", timeout=180)
+        if not r or r.returncode:
+            msg, auth = git_problem(r.stderr if r else "timed out", url)
+            return {"ok": False, "needAuth": auth, "message": msg}
+        heads = re.findall(r"refs/heads/(\S+)", r.stdout)
+        m = re.search(r"ref: refs/heads/(\S+)\s+HEAD", r.stdout)
+        branch = m.group(1) if m else ("main" if "main" in heads else "master" if "master" in heads else heads[0] if heads else "")
+        born = git("rev-parse", "--verify", "-q", "HEAD")
+        born = bool(born and born.returncode == 0)
+        before = len((git("ls-files").stdout or "").splitlines()) if born else 0
+        merged = ""
+        if branch:                                  # the repository already has notes (from another computer)
+            if git_branch() != branch:
+                git("branch", "-m", branch) if born else git("symbolic-ref", "HEAD", f"refs/heads/{branch}")
+            f = git("fetch", "-q", "origin", timeout=300)
+            if not f or f.returncode:
+                return {"ok": False, "message": git_problem(f.stderr if f else "timed out", url)[0]}
+            if born:                                # combine with the notes already here
+                try:
+                    merged = git_pull()
+                except RuntimeError as err:
+                    return {"ok": False, "message": str(err)}
+                if "Got changes" in merged:              # already said, with the number of files
+                    merged = ""
+            else:
+                with LOCK:
+                    m2 = git("merge", "-q", "--ff-only", f"origin/{branch}")
+                if not m2 or m2.returncode:
+                    return {"ok": False, "message": "Git could not get the notes: " + ((m2.stderr if m2 else "") or "").strip()[:200]}
+        elif not born:
+            git("commit", "-q", "--allow-empty", "-m", "Started syncing")
+        p = git("push", "-q", "-u", "origin", "HEAD", timeout=300)
+        if not p or p.returncode:
+            msg, auth = git_problem(p.stderr if p else "timed out", url)
+            return {"ok": False, "needAuth": auth, "message": "Connected, but sending this computer's notes failed. " + msg}
+        after = len((git("ls-files").stdout or "").splitlines())
+        settings = read_settings()
+        settings.update(gitSync=True, gitPush=True)
+        write_settings(settings)
+        got = max(0, after - before)
+        msg = ("Connected. " + (f"Got {got} file{'s' if got != 1 else ''} from the repository." if branch and got else
+                                "Your notes are in the repository now." if not branch else "Everything was already in step.")
+               + merged + " Syncing is on.")
+        GIT_STATE.update(last=datetime.now().strftime("%Y-%m-%d %H:%M"), message=msg, ok=True)
+        return {"ok": True, "message": msg, "got": got}
+    finally:
+        GIT_STATE["busy"] = False
+
+
+def git_signin(url, username, token):
+    """Save a username and token in this computer's password store (Windows Credential Manager, the Mac keychain),
+    then try connecting again."""
+    url, username, token = str(url or "").strip(), str(username or "").strip(), str(token or "").strip()
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        return {"ok": False, "message": "Signing in here only works with an https:// address."}
+    if not username or not token or any(c in username + token for c in "\r\n"):
+        return {"ok": False, "message": "Fill in both the username and the token."}
+    GIT_ROOT.mkdir(parents=True, exist_ok=True)
+    if not git_available():
+        return {"ok": False, "message": "Git is not installed on this computer."}
+    if not (GIT_ROOT / ".git").exists():
+        git_commit(False)
+    helper = git("config", "--get", "credential.helper")
+    if not helper or not helper.stdout.strip():     # nowhere to keep it (some Linux set-ups): a file on this computer only
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        store = (STATE_DIR / "git-credentials").as_posix()
+        git("config", "--local", "credential.helper", f'store --file="{store}"')
+    host = parts.hostname + (f":{parts.port}" if parts.port else "")
+    r = git("credential", "approve", input=f"protocol=https\nhost={host}\nusername={username}\npassword={token}\n\n")
+    if not r or r.returncode:
+        return {"ok": False, "message": "Could not save the sign-in on this computer."}
+    return git_connect(url)
+
+
+def git_disconnect():
+    if (GIT_ROOT / ".git").exists():
+        git("remote", "remove", "origin")
+    settings = read_settings()
+    settings["gitPush"] = False
+    write_settings(settings)
+    GIT_STATE.update(message="Stopped syncing. Your notes are still here, and versions are still saved on this computer.", ok=True)
+    return {"ok": True, "message": GIT_STATE["message"]}
 
 
 # ---------------------------------------------------------------- server
@@ -1412,6 +1694,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, bib_entries())
         elif path == "/api/git":
             self.send(200, git_info())
+        elif path == "/api/data-folder":
+            self.send(200, data_folder_info())
         elif path == "/api/settings":
             with LOCK:
                 self.send(200, read_settings())
@@ -1827,6 +2111,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/git-commit":
             self.send(200, {**git_commit(bool(data.get("push"))), **git_info()})
+            return
+        if path == "/api/git-connect":
+            r = git_disconnect() if data.get("action") == "disconnect" else git_connect(data.get("url"))
+            self.send(200, {**r, "info": git_info()})
+            return
+        if path == "/api/git-signin":
+            self.send(200, {**git_signin(data.get("url"), data.get("username"), data.get("token")), "info": git_info()})
+            return
+        if path == "/api/data-folder":
+            if data.get("action") == "show":
+                HERE.mkdir(parents=True, exist_ok=True)
+                open_path(HERE)
+                self.send(200, {"ok": True})
+                return
+            status, body = data_folder_action(data)
+            self.send(status, body)
             return
         if path == "/api/open-folder" and data.get("kind") == "note-templates":
             note_templates()
