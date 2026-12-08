@@ -248,7 +248,7 @@ Grades are 0 Again, 1 Hard, 2 Good and 3 Easy. Scheduling is SM-2-like; the exac
   - `theme` may also be `custom:<name>`, a theme from `themes/` (section 8b).
 
   Add your own keys if you need them, but keep the ones that are already there.
-- **Per-device settings:** window position, reminders, the quick-add key, Git sync and the list of vaults are kept on each device, outside the synced folder. Open tabs, the right pane, saved layouts, graph filters and colour groups are kept in the app's own browser storage on each device. A mobile app should keep its own settings on the device too.
+- **Per-device settings:** window position, reminders, the quick-add key, Git sync, the list of vaults and `dataFolder` (where this device keeps the `Whetnotes` folder, if not the usual place) are kept on each device, outside the synced folder. Open tabs, the right pane, saved layouts, graph filters and colour groups are kept in the app's own browser storage on each device. A mobile app should keep its own settings on the device too.
 
 ## 8b. Themes (`themes/<name>.json`)
 
@@ -274,5 +274,5 @@ Themes made in the app's theme designer. A theme is kept on the device that made
 ## 9. Syncing a mobile app
 
 - **iPad and iPhone:** the OneDrive app's Files provider (or OneDrive's own SDK) can read and write the same `Whetnotes` folder. Follow the rules in section 2.
-- **Git:** works too (the folder is a normal repository when Git sync is on). The desktop app's merge rule is that when both sides changed a file, the local copy stays and the other side's copy is saved as `<name> (from other computer).<ext>`.
+- **Git:** works too (the folder is a normal repository when Git sync is on, holding only the data: the app's own files are in `.gitignore`). The desktop app's merge rule is that when both sides changed a file, the local copy stays and the other side's copy is saved as `<name> (from other computer).<ext>`.
 - **Reminders:** a mobile app can schedule its own local notifications from the `@date time` items it reads.
