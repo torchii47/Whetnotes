@@ -327,7 +327,8 @@ def mac_about():
         app = AppKit.NSApplication.sharedApplication()
         app.orderFrontStandardAboutPanelWithOptions_({
             "ApplicationName": "Whetnotes", "ApplicationVersion": updater.VERSION if updater.VERSION != "dev" else "running from the code",
-            "Version": "", "ApplicationIcon": mac_icon(256)})
+            "Version": "", "ApplicationIcon": mac_icon(256),
+            "Copyright": "© 2026 Rowan Ainsbury\nOpen source under the Apache License 2.0"})
         app.activateIgnoringOtherApps_(True)
     except Exception:
         pass
@@ -538,6 +539,7 @@ def mac_make_app():
         plistlib.dump({"CFBundleName": "Whetnotes", "CFBundleDisplayName": "Whetnotes", "CFBundleIdentifier": APP_ID + ".code",
                        "CFBundleExecutable": "Whetnotes", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": updater.VERSION if updater.VERSION != "dev" else "0.0",
                        "LSMinimumSystemVersion": "11.0", "NSHighResolutionCapable": True,
+                       "NSHumanReadableCopyright": "© 2026 Rowan Ainsbury. Apache License 2.0.",
                        "NSMicrophoneUsageDescription": "Whetnotes records audio into a note when you ask it to."}, f)
     exe = macos / "Whetnotes"
     exe.write_text(LAUNCHER.format(code=shlex.quote(str(APP_DIR))), encoding="utf-8")

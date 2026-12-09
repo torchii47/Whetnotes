@@ -53,6 +53,9 @@ function openPrefs(){
   if (IS_MAC){                         // a Mac has a menu bar icon, not a tray, and doesn't start with Windows
     $("#pref-tray").parentElement.lastChild.textContent = " The close button hides Whetnotes in the menu bar (quit from its icon at the top right, or with Cmd+Q)";
     $("#pref-startup").parentElement.lastChild.textContent = " Open Whetnotes when you log in, in the menu bar";
+  } else if (/Linux/.test(navigator.platform || "") && !/Android/.test(navigator.userAgent)){
+    $("#pref-tray").parentElement.lastChild.textContent = " The close button hides Whetnotes in the tray, if your desktop has one (quit from its icon)";
+    $("#pref-startup").parentElement.lastChild.textContent = " Open Whetnotes when you log in";
   }
   $("#pref-startup").checked = !!settings.startWithWindows;
   $("#pref-notify").checked = !!settings.notify;

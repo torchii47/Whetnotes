@@ -26,6 +26,16 @@ UPDATE_REPO = "torchii47/Whetnotes"        # releases are read from here, so the
 UPDATE_ASSET = "-windows.zip" if IS_WIN else "-mac.zip" if IS_MAC else "-linux.tar.gz"
 
 
+def appimage():
+    """The AppImage file this copy runs from, on Linux (its runtime says where), or None."""
+    path = os.environ.get("APPIMAGE")
+    return Path(path) if path and not IS_WIN and not IS_MAC else None
+
+
+def update_asset():
+    return "-linux.AppImage" if appimage() else UPDATE_ASSET
+
+
 UPDATE_WORK = ".whetnotes-update"          # made beside the app while updating, so moves stay on one drive
 
 
@@ -52,7 +62,14 @@ def update_target():
     """(folder whose contents are replaced, why it can't be updated here or '')."""
     if not FROZEN or VERSION == "dev":
         return None, "Running from the code: update it with git pull, or download the new version."
+    image = appimage()
+    if image:                                                  # an AppImage: the one file is replaced
+        if not os.access(image.parent, os.W_OK) or not os.access(image, os.W_OK):
+            return None, f"This account can't change {image}, so download the new AppImage and replace it."
+        return image, ""
     exe = Path(sys.executable).resolve()
+    if not IS_WIN and not IS_MAC and str(exe).startswith("/opt/whetnotes/"):
+        return None, "Whetnotes was installed from a .deb package: install the new .deb to update it."
     target = exe.parents[2] if IS_MAC else exe.parent         # Whetnotes.app, or the folder holding Whetnotes(.exe)
     if IS_MAC and target.suffix != ".app":
         return None, "Whetnotes isn't in an app bundle, so it can't update itself."
@@ -89,7 +106,7 @@ def update_check():
         return update_info()
     tag = str(rel.get("tag_name") or "")
     latest, current = version_tuple(tag), version_tuple(VERSION)
-    asset = next((a for a in rel.get("assets") or [] if str(a.get("name", "")).endswith(UPDATE_ASSET)), None)
+    asset = next((a for a in rel.get("assets") or [] if str(a.get("name", "")).endswith(update_asset())), None)
     newer = bool(latest and current and latest > current)
     shown = tag.lstrip("vV")
     UPDATE_STATE.update(checked=datetime.now().strftime("%Y-%m-%d %H:%M"), latest=shown, page=str(rel.get("html_url") or ""),
@@ -129,7 +146,7 @@ def child_env():
     return env
 
 
-WIN_UPDATER = r"""param([int]$WaitPid, [string]$Target, [string]$New, [string]$Old, [string]$Work, [string]$Extra)
+WIN_UPDATER = r"""param([int]$WaitPid, [string]$Target, [string]$New, [string]$Old, [string]$Work, [string]$Extra, [string]$Version)
 # Waits for Whetnotes to close, swaps in the new files (rolling back if any can't be moved), then starts it.
 try { Wait-Process -Id $WaitPid -Timeout 90 -ErrorAction SilentlyContinue } catch {}
 Start-Sleep -Milliseconds 800
@@ -159,6 +176,12 @@ if (-not $ok) {
     if (-not (Test-Path -LiteralPath $dest)) { Move-Item -LiteralPath $item.FullName -Destination $dest -Force -ErrorAction SilentlyContinue }
   }
   Set-Content -LiteralPath (Join-Path $Work 'failed.txt') -Value 'The update could not replace the files.'
+}
+# Installed with the installer: show the new version in Settings > Apps too
+$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{CD54730D-75D1-4407-BAA6-C8CFFC5CD37E}_is1'
+if ($ok -and $Version -and (Test-Path $key)) {
+  Set-ItemProperty -Path $key -Name DisplayVersion -Value $Version -ErrorAction SilentlyContinue
+  Set-ItemProperty -Path $key -Name DisplayName -Value ('Whetnotes ' + $Version) -ErrorAction SilentlyContinue
 }
 $exe = Join-Path $Target 'Whetnotes.exe'
 if ($Extra) { Start-Process -FilePath $exe -ArgumentList $Extra } else { Start-Process -FilePath $exe }
@@ -217,6 +240,18 @@ def update_install():
         want = str(asset.get("digest") or "")
         if (total and size != total) or (want.startswith("sha256:") and want[7:].lower() != digest.hexdigest()):
             raise RuntimeError("The download didn't match what GitHub listed, so it wasn't installed. Try again.")
+        extra = [] if config.SHELL else ["--no-browser"]      # browser mode: the open page reloads itself
+        if appimage():                   # an AppImage is the whole app: put the new file in its place and restart
+            archive.chmod(0o755)
+            os.replace(archive, target)  # the running copy carries on from the old file until it quits
+            UPDATE_STATE["message"] = "Restarting…"
+            wait = f'while kill -0 {os.getpid()} 2>/dev/null; do sleep 0.3; done; sleep 0.5; '
+            subprocess.Popen(["/bin/sh", "-c", wait + '"$@" >/dev/null 2>&1 & sleep 5; rm -rf "$0"', str(work), str(target), *extra],
+                             env=child_env(), start_new_session=True, close_fds=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            UPDATE_STATE.update(message=f"Installing {UPDATE_STATE['latest']}. Whetnotes will open again in a moment.", restarting=True)
+            update_quit()
+            return
         UPDATE_STATE["message"] = "Unpacking…"
         new = work / "new"
         new.mkdir()
@@ -243,7 +278,8 @@ def update_install():
             flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | NO_WINDOW
             subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
                               "-File", str(script), "-WaitPid", str(os.getpid()), "-Target", str(target), "-New", str(root),
-                              "-Old", str(work / "old"), "-Work", str(work), "-Extra", " ".join(extra)],
+                              "-Old", str(work / "old"), "-Work", str(work), "-Extra", " ".join(extra),
+                              "-Version", str(UPDATE_STATE.get("latest") or "")],
                              env=child_env(), creationflags=flags, close_fds=True)
         else:                            # Mac and Linux let running files be moved, so swap now and roll back on a problem
             old = work / "old"

@@ -18,10 +18,14 @@ a = Analysis(
     pathex=[str(ROOT)],
     datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "Guide.html"), "."), (str(ROOT / "vendor"), "vendor"),
            (str(ROOT / "js"), "js"), (str(ROOT / "css"), "css"),
+           (str(ROOT / "LICENSE"), "."), (str(ROOT / "NOTICE"), "."),
+           (str(ROOT / "whet" / "linux_window.py"), "whet"),        # run by the system's Python on Linux
            (str(VERSION_FILE), ".")],
     excludes=["tkinter", "test"],
     noarchive=False,
 )
+if ICON.exists():                                                 # the Linux window's icon
+    a.datas += [("icons/icon.png", str(ICON), "DATA")]
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
@@ -44,6 +48,7 @@ if sys.platform == "darwin":
             "CFBundleName": "Whetnotes",
             "CFBundleDisplayName": "Whetnotes",
             "CFBundleShortVersionString": VERSION,
+            "NSHumanReadableCopyright": "© 2026 Rowan Ainsbury. Apache License 2.0.",
             "NSHighResolutionCapable": True,
             "NSMicrophoneUsageDescription": "Whetnotes records audio into a note when you ask it to.",
             "LSMinimumSystemVersion": "11.0",

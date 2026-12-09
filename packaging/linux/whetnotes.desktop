@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Whetnotes
+GenericName=Notes and checklists
+Comment=Notes and checklists kept as plain Markdown files
+Exec=whetnotes %U
+Icon=whetnotes
+Terminal=false
+Categories=Office;Utility;
+Keywords=notes;markdown;checklist;todo;flashcards;study;
+StartupWMClass=whetnotes

@@ -10,6 +10,9 @@
 - **Sign in with GitHub** for syncing: type a short code on GitHub instead of making a token. Whetnotes can reach only the repositories you choose.
 - **Updates.** The downloaded app checks for new versions and can update itself and restart (Preferences › Updates). This needs the releases to be public.
 - **Mac:** Whetnotes has its own name, icon and menus (File, Edit, View, Go, Note, Window, Help, with unavailable commands greyed out), an icon in the menu bar, and no grey title bar. Closing the window keeps it running in the menu bar (Cmd+Q quits). **Open at login** in Preferences. Running from the code, the launcher adds Whetnotes to Applications.
+- **Installers.** Windows gets a proper installer (Start menu, uninstall, no administrator needed), the Mac a .dmg with the drag-to-Applications window, and Linux an AppImage (which updates itself) and a .deb.
+- **Linux gets its own window**, using the desktop's web engine (WebKitGTK), with a tray icon where the desktop shows one and Open at login. Without WebKitGTK it uses a Chrome or Chromium app window, then the browser.
+- **Open source** under the Apache License 2.0, made by Rowan Ainsbury (see LICENSE and NOTICE).
 
 ### Fixed
 - Syncing on a Mac crashed with Python 3.9 (the Mac's own Python), which also left "Sign in" stuck on "Connecting…".

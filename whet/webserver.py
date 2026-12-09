@@ -159,7 +159,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/guide":
             self.send(200, (APP_DIR / "Guide.html").read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/ping":
-            self.send(200, {"app": "whetnotes"})
+            shell = config.SHELL                        # the Linux window asks here whether to come forward
+            self.send(200, {"app": "whetnotes", "pid": os.getpid(), "raise": getattr(shell, "raise_count", 0),
+                            "view": getattr(shell, "raise_view", "")})
         elif path.startswith(("/js/", "/css/")):          # the page's own scripts and styles
             target = fileio.inside(APP_DIR / path.split("/")[1], path.split("/", 2)[2])
             kind = STATIC_TYPES.get(target.suffix.lower()) if target else None
@@ -384,9 +386,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send(status, out)
             return
         if path == "/api/quit":                         # browser mode (Linux, or no pywebview): there is no tray to quit from
-            if config.SHELL:
+            if config.SHELL and not getattr(config.SHELL, "page_quit", False):
                 self.send(409, {"error": "Quit from the tray or the window"})
                 return
+            if hasattr(config.SHELL, "close"):         # the Linux window closes with it
+                config.SHELL.close()
             self.send(200, {"ok": True})
             threading.Timer(0.4, os._exit, [0]).start()
             return

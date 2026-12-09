@@ -69,24 +69,54 @@ jobs:
           sleep 2
           ! curl -sf http://127.0.0.1:8799/api/ping
 
-      - name: Package
+      - name: Package (and make the installers)
         run: |
-          NAME="Whetnotes-${WHETNOTES_VERSION}-${{ matrix.label }}"
+          TAG="${WHETNOTES_VERSION}"
+          VERSION="${TAG#v}"; [[ "$VERSION" =~ ^[0-9] ]] || VERSION="0.0.0"
+          NAME="Whetnotes-${TAG}-${{ matrix.label }}"
+          mkdir -p out
           case "${{ matrix.label }}" in
-            windows) (cd dist && 7z a -tzip "../$NAME.zip" Whetnotes > /dev/null); echo "FILE=$NAME.zip" >> "$GITHUB_ENV" ;;
-            mac)     ditto -c -k --keepParent dist/Whetnotes.app "$NAME.zip"; echo "FILE=$NAME.zip" >> "$GITHUB_ENV" ;;
-            linux)   tar -czf "$NAME.tar.gz" -C dist Whetnotes; echo "FILE=$NAME.tar.gz" >> "$GITHUB_ENV" ;;
+            windows)
+              # the .zip is what the app updates itself from; the setup .exe is what people download
+              (cd dist && 7z a -tzip "../out/$NAME.zip" Whetnotes > /dev/null)
+              ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+              [ -f "$ISCC" ] || choco install innosetup -y --no-progress > /dev/null
+              MSYS_NO_PATHCONV=1 "$ISCC" /Q "/DAppVersion=$VERSION" "/DTag=$TAG" "packaging\\windows\\whetnotes.iss"
+              mv "Whetnotes-$TAG-windows-setup.exe" out/ ;;
+            mac)
+              # the .zip is what the app updates itself from; the .dmg is the drag-to-Applications window
+              ditto -c -k --keepParent dist/Whetnotes.app "out/$NAME.zip"
+              brew install create-dmg > /dev/null
+              tiffutil -cathidpicheck packaging/build/dmg-background.png packaging/build/dmg-background@2x.png -out packaging/build/dmg-background.tiff
+              mkdir dmg && ditto dist/Whetnotes.app dmg/Whetnotes.app
+              for try in 1 2 3; do
+                create-dmg --volname "Whetnotes" --background packaging/build/dmg-background.tiff \
+                  --window-pos 200 120 --window-size 660 400 --icon-size 128 \
+                  --icon "Whetnotes.app" 165 190 --hide-extension "Whetnotes.app" --app-drop-link 495 190 \
+                  "out/$NAME.dmg" dmg && break
+                rm -f "out/$NAME.dmg"; sleep 10
+              done
+              if [ ! -f "out/$NAME.dmg" ]; then      # Finder couldn't lay the window out here: a plain one works the same
+                ln -s /Applications dmg/Applications
+                hdiutil create -volname Whetnotes -srcfolder dmg -ov -format UDZO "out/$NAME.dmg"
+              fi ;;
+            linux)
+              # the .tar.gz is what folder installs update from; the AppImage updates itself; the .deb is for apt
+              tar -czf "out/$NAME.tar.gz" -C dist Whetnotes
+              packaging/linux/make-packages.sh "$TAG"
+              mv "Whetnotes-$TAG-linux.AppImage" Whetnotes-"$TAG"-linux-*.deb out/ ;;
           esac
+          ls -la out
 
       - name: Attach to the release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$FILE" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" out/* --clobber
 
       - name: Keep the build (when run by hand)
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: Whetnotes-${{ matrix.label }}
-          path: ${{ env.FILE }}
+          path: out/*

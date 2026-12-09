@@ -8,8 +8,8 @@ import urllib.request
 import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from . import config, gitsync, native, reminders, updater, vaults, webserver, win
-from .config import IS_WIN, PORT
+from . import config, gitsync, linux, native, reminders, updater, vaults, webserver, win
+from .config import IS_MAC, IS_WIN, PORT
 
 
 # ---------------------------------------------------------------- start up
@@ -76,7 +76,8 @@ def show_error(message):
 def open_edge(url):
     """Fallback without pywebview: an Edge window with no tabs or address bar (the default browser on a Mac)."""
     if not IS_WIN:
-        webbrowser.open(url)
+        if IS_MAC or not linux.app_window(url):      # Linux: a Chrome or Chromium app window if there is one
+            webbrowser.open(url)
         return
     for root in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
         edge = Path(root or "") / "Microsoft" / "Edge" / "Application" / "msedge.exe"
@@ -115,6 +116,10 @@ def main():
     threading.Thread(target=win.move_old_shortcut, daemon=True).start()
     threading.Thread(target=gitsync.git_loop, daemon=True).start()
     threading.Thread(target=updater.update_loop, daemon=True).start()
+    if not IS_WIN and not IS_MAC and not server_only and not native.native_available() and linux.available():
+        config.SHELL = linux.LinuxShell(url, hidden=tray_only)    # Linux: our own window, with the system's web engine
+        server.serve_forever()
+        return
     if server_only or not native.native_available():
         if not server_only:
             threading.Timer(0.3, open_edge, [url]).start()

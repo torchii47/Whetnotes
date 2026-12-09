@@ -126,6 +126,7 @@
 <h3>What Whetnotes is</h3>
 <p>A paper-style notes and checklist app, named after the whetstone. It used to be called Checklists.</p>
 <p>Every checklist is a Markdown file in the <code>checklists</code> folder, and every note is a Markdown file in the <code>notes</code> folder. Open and edit them in any text editor (VS Code, Notepad, Obsidian) and Whetnotes picks up the changes. Nothing is sent anywhere: the app is a small program that runs on your own computer, works with no internet connection, and saves as you go.</p>
+<p>Whetnotes is made by Rowan Ainsbury and is open source under the Apache License 2.0: you can use, change and share it, keeping the credit (see the LICENSE and NOTICE files).</p>
 </section>
 
 <section id="install" data-title="Install and open">
@@ -134,14 +135,14 @@
 <p>Download the latest version from the Releases page of the Whetnotes repository on GitHub. Nothing else needs installing.</p>
 <table>
   <tr><th>Computer</th><th>What to do</th></tr>
-  <tr><td><b>Windows</b></td><td>Unzip <code>Whetnotes-…-windows.zip</code> anywhere and run <code>Whetnotes.exe</code>. The first time, SmartScreen may say it protected your PC: click <b>More info</b>, then <b>Run anyway</b>.</td></tr>
-  <tr><td><b>Mac</b> (Apple silicon)</td><td>Open <code>Whetnotes-…-mac.zip</code> and drag <code>Whetnotes.app</code> into Applications. The first time, macOS says it can't check it: open <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</td></tr>
-  <tr><td><b>Linux</b></td><td>Unpack <code>Whetnotes-…-linux.tar.gz</code> and run <code>Whetnotes/Whetnotes</code>. It opens in your web browser. To stop it, press <kbd>Ctrl</kbd>+<kbd>P</kbd> and choose <b>Quit Whetnotes</b>.</td></tr>
+  <tr><td><b>Windows</b></td><td>Run <code>Whetnotes-…-windows-setup.exe</code>. It installs just for you (no administrator password) and adds Whetnotes to the Start menu; remove it from <b>Settings › Apps</b>. The first time, SmartScreen may say it protected your PC: click <b>More info</b>, then <b>Run anyway</b>. (Or unzip <code>Whetnotes-…-windows.zip</code> anywhere and run <code>Whetnotes.exe</code>.)</td></tr>
+  <tr><td><b>Mac</b> (Apple silicon)</td><td>Open <code>Whetnotes-…-mac.dmg</code> and drag Whetnotes onto Applications in the window that opens. The first time, macOS says it can't check it: open <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</td></tr>
+  <tr><td><b>Linux</b></td><td>On Ubuntu, Debian and the like, open <code>Whetnotes-…-linux-amd64.deb</code> (or <code>sudo apt install ./Whetnotes-…-linux-amd64.deb</code>). Anywhere else, make <code>Whetnotes-…-linux.AppImage</code> runnable and open it. Whetnotes opens in a window of its own using your desktop's web engine (WebKitGTK), with a tray icon where your desktop shows one; without WebKitGTK it uses a Chrome or Chromium app window, or your browser.</td></tr>
 </table>
-<p>The downloaded app keeps your lists and notes in a <code>Whetnotes</code> folder in Documents. To keep them somewhere else, such as OneDrive or a USB stick, see <a href="#data-folder">Where your notes are kept</a>. Updating is just replacing the app: your data stays put.</p>
+<p>The downloaded app keeps your lists and notes in a <code>Whetnotes</code> folder in Documents. To keep them somewhere else, such as OneDrive or a USB stick, see <a href="#data-folder">Where your notes are kept</a>. Whetnotes updates itself (Preferences › Updates), and your data stays put. Installed from the .deb, install the new .deb instead.</p>
 
 <h4>Running it from the code</h4>
-<p>You need Python 3.10 or later.</p>
+<p>You need Python 3.9 or later.</p>
 <ul>
   <li><b>Windows:</b> double-click <code>Open Whetnotes.bat</code>.</li>
   <li><b>Mac:</b> double-click <code>Open Whetnotes.command</code> (see <a href="#mac">On a Mac</a> first).</li>

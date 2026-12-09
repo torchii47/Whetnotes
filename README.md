@@ -1,72 +1,104 @@
 # Whetnotes
 
-A paper-style notes and checklist app that runs on your own computer. Every checklist and note is a plain Markdown file, so you can also open them in VS Code, Notepad or Obsidian. Nothing is sent anywhere: the app is a small Python server on `127.0.0.1` with a single-page front end.
+**Notes and checklists that live on your own computer, as plain files.**
 
-## What it does
+Whetnotes is a notes and to-do app with a paper-notebook look. Everything you write is saved as an ordinary Markdown file in a folder you choose, so your notes are never locked in: you can open them in any text editor, back them up however you like, and keep them in OneDrive, iCloud Drive or Dropbox. Nothing is sent anywhere. Whetnotes runs entirely on your computer.
 
-- **Checklists:** sections, due dates and times (`@2026-12-29 14:00`), repeats (`@every monday`), tags, reminders, a Today view, a calendar with an `.ics` feed, a weekly review and an archive.
-- **Notes:** Obsidian-style Markdown with live preview, `[[links]]`, embeds, backlinks, a graph, canvases (JSON Canvas), maths (KaTeX), code highlighting (highlight.js), Mermaid diagrams, footnotes, block links, search filters, query blocks, bases (tables of notes), typed properties, flashcards, citations from BibTeX, tabs, a right pane, slides, audio recording, a web clipper and several vaults.
-- **Themes:** five built-in themes and a theme designer (colour wheel, fonts from your computer, a colour and font for every Markdown element).
-- **Syncing:** share the folder through OneDrive or similar, or turn on the built-in Git sync.
+It runs on **Windows**, **Mac** and **Linux**, and it's free.
+
+## What you can do with it
+
+- **Checklists:** due dates and times, repeating items, reminders, a Today view, a calendar, and a weekly review.
+- **Notes:** link notes together, embed one in another, see how they connect on a graph, and lay ideas out on a canvas. Notes can hold maths, code, diagrams, tables, pictures and PDFs.
+- **Study tools:**
+  - flashcards scheduled the way Anki does it (and you can bring your Anki decks with you)
+  - citations and a reference list from Zotero
+  - slides from a note
+  - audio recording
+  - running code blocks in Python, Java, Lisp, JavaScript, C, C++ and more (off until you turn it on)
+- **Your look:** five themes, or design your own.
+- **More than one computer:** keep them in step through a cloud folder, or through a private GitHub repository with the built-in syncing.
+
+If you've used Obsidian, much of it will feel familiar, and Whetnotes can work on the same folder.
 
 ## Download
 
-Get the latest version from the **Releases** page (on the right of the repository's main page). Nothing else needs installing.
+Download the latest version from the **[Releases page](../../releases/latest)**. There's nothing else to install.
 
-- **Windows:** download `Whetnotes-…-windows.zip`, unzip it anywhere (for example into `Documents`), and run `Whetnotes.exe` inside the `Whetnotes` folder. The first time, Windows SmartScreen may say it protected your PC: click **More info**, then **Run anyway**. The app's window uses Microsoft Edge WebView2, which Windows 10 and 11 already have.
-- **Mac (Apple silicon):** download `Whetnotes-…-mac.zip`, open it, and drag `Whetnotes.app` into Applications. The first time, macOS says it can't check the app for malicious software: open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
-- **Linux:** download `Whetnotes-…-linux.tar.gz`, unpack it, and run `Whetnotes/Whetnotes`. It opens in your web browser. Use **Quit Whetnotes** in the command palette (Ctrl+P) to stop it. Reminders use `notify-send` if your desktop has it.
+### Windows
 
-The downloaded app keeps your checklists and notes in a `Whetnotes` folder in your Documents folder. To keep them somewhere else, such as OneDrive, iCloud Drive or a USB stick, choose the folder in Preferences › Where your notes are kept. The app checks this repository's latest release a few times a day and offers to update itself (Preferences › Updates): it downloads the build for your system, swaps it in and restarts. Your data stays where it is. You can also update by hand by replacing the app.
+1. Download **`Whetnotes-…-windows-setup.exe`** and open it.
+2. Follow the installer. It installs just for you (no administrator password needed) and adds Whetnotes to the Start menu.
 
-To sync your computers, either choose the same cloud folder on each, or use Preferences › Set up syncing… with a private Git repository (for example on GitHub): paste its address on each computer and Whetnotes does the rest.
+The first time, Windows may say it *protected your PC*. Click **More info**, then **Run anyway**. Windows shows this for apps that haven't paid for a code-signing certificate. To remove Whetnotes, use **Settings › Apps**; your notes are left where they are.
 
-The builds aren't signed with a paid developer certificate, which is why Windows and macOS warn the first time.
+Prefer not to install? Download `Whetnotes-…-windows.zip` instead, unzip it anywhere, and run `Whetnotes.exe` inside.
 
-## Running it from the code
+### Mac (Apple silicon: M1 or later)
 
-You need Python 3.9 or later (a Mac's own Python is fine). There is nothing else to install for the basic version.
+1. Download **`Whetnotes-…-mac.dmg`** and open it.
+2. In the window that opens, drag **Whetnotes** onto **Applications**.
+3. Open Whetnotes from Applications or Launchpad. The first time, macOS says it can't check the app for malicious software. Open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
 
-- **Windows:** double-click `Open Whetnotes.bat`.
-- **Mac:** run `chmod +x "Open Whetnotes.command"` once, then double-click it. The first time, it sets up its own small Python set-up in `~/Library/Application Support/Whetnotes/python` (so its window library never touches the Mac's Python) and adds **Whetnotes** to Applications; after that, open it like any other app.
-- **Anywhere:** `python whetnotes.py`, then open <http://127.0.0.1:8767>.
+On a Mac, Whetnotes also puts an icon in the menu bar. Closing the window keeps it running there, so reminders and syncing carry on. Quit with **Cmd+Q**.
 
-For a window of its own (with a tray icon and a mini note on Windows):
+### Linux
 
-```
-pip install --user pywebview pystray
-```
+- **Ubuntu, Debian, Mint and similar:** download **`Whetnotes-…-linux-amd64.deb`** and open it (or run `sudo apt install ./Whetnotes-…-linux-amd64.deb`). Whetnotes appears in your apps.
+- **Any other distribution:** download **`Whetnotes-…-linux.AppImage`**, make it runnable (right-click › Properties › *Allow executing as a program*, or `chmod +x`), and open it. The AppImage updates itself.
 
-`Guide.html` is the full user guide: open it in a browser, or press F1 in the app. `DATA-FORMAT.md` describes every file the app reads and writes, for anyone writing another app that works with the same folder.
+Whetnotes opens in a window of its own, using your desktop's web engine (WebKitGTK, which most desktops already have; the .deb asks for it), with an icon in the tray if your desktop shows one. Without WebKitGTK it opens in a Chrome or Chromium app window, or your browser. Reminders appear as desktop notifications.
 
-## How the code is laid out
+## Getting started
 
-- `whetnotes.py` starts the app. The app itself is the `whet` package: `config` (folders and fixed settings), `fileio`, `prefs`, `vaults`, `library` (notes and lists on disk, history, citations), `calendar`, `reminders`, `themes`, `clipper`, `gitsync`, `github` (Sign in with GitHub), `updater`, `anki`, `runner` (running code blocks), `zotero`, `webserver` (the local server the page talks to), and the windows: `native`, `win` (Windows: tray, mini note, hotkey), `mac` (menu bar, menus, Whetnotes.app, open at login) and `main`.
-- The page is `index.html` with `css/whetnotes.css` and the scripts in `js/`, loaded in order and sharing one set of names: `core`, `render`, `notes`, `graph`, `fsrs`, `notes-more`, `commands`, `canvas`, `app`, `prefs`, `shell`, `extras` (which starts everything).
-- Folders the app reads change while it runs (switching vaults or data folders), so other modules use them as `config.NOTES_DIR` and so on, never a copy.
+Press **F1** in Whetnotes for the full user guide. It covers everything from your first list to syncing.
 
-## Tests
+Some things worth knowing on day one:
 
-```
-python -m unittest discover -s tests -t .
-```
+- **Ctrl+P** (**Cmd+P** on a Mac) opens the command palette, where you can find any feature by typing.
+- In a note, type **`[[`** to link to another note, or **`/`** for things to insert.
+- In a checklist, type a date such as **`@friday`** or **`@2027-01-12 14:00`** after an item to make it due.
 
-They start real copies of the app with throwaway folders and test it through the same requests the page makes: notes and lists, conflicts, Git syncing between two "computers" (a local repository, no network), the data folder, flashcard scheduling and Anki import, running code (each language that's installed), citations, the Mac app and login item, and that the page loads without a script error. The page tests need Node.js; for the full page load also run `npm install` in `tests/js` (jsdom). GitHub runs them on Mac, Windows and Linux with Python 3.9 and 3.13 on every push (`.github/workflows/tests.yml`).
+## Where your notes are kept
 
-## Your data
+Your notes and checklists are kept in a **`Whetnotes` folder in your Documents folder**.
 
-Run from the code, the app makes `checklists/`, `notes/`, `templates/`, `calendars/` and `settings.json` beside `whetnotes.py` (the downloaded app uses Documents/Whetnotes instead), and keeps per-computer settings in `%LOCALAPPDATA%\Whetnotes` (Windows) or `~/Library/Application Support/Whetnotes` (Mac). The `.gitignore` here keeps all of that out of the repository.
+To keep them somewhere else, choose a different folder in **Preferences › Where your notes are kept**, for example inside OneDrive, iCloud Drive or Dropbox, or on a USB stick. You can copy your existing notes across when you switch.
 
-**Use a copy for your own notes, not this repository.** The app's Git sync commits your notes and checklists, so it refuses to run inside a clone of this repository. Copy the files into a folder of their own, and turn on Git sync there if you want it.
+Inside the folder, checklists are in `checklists/` and notes in `notes/`, each one a `.md` file. Deleted files go to a `_bin` folder rather than disappearing, and Whetnotes keeps a daily backup of each file you change.
 
-## Included libraries
+## Using it on more than one computer
 
-These are in `vendor/` so the app works offline. Each folder holds its licence.
+Pick one of these:
 
-- [KaTeX](https://katex.org) (MIT)
-- [highlight.js](https://highlightjs.org) (BSD 3-Clause)
-- [Mermaid](https://mermaid.js.org) (MIT)
+- **A cloud folder.** Choose the same OneDrive, iCloud Drive or Dropbox folder in Preferences on each computer. The cloud service keeps them in step.
+- **GitHub.** Make an empty, **private** repository on GitHub. Then, on each computer, go to **Preferences › Set up syncing…**, paste the repository's address, and choose **Sign in with GitHub**. Whetnotes then syncs every 30 minutes (you can change how often), whenever it opens, and when you choose **Sync now**. It also keeps a history of every version of your notes.
 
-## Making a release
+Use one or the other for the same folder, not both.
 
-Publish a release on GitHub (Releases > Draft a new release, give it a tag such as `v1.0.0`, then Publish). The workflow in `.github/workflows/release.yml` then builds the Windows, Mac and Linux versions on GitHub's own machines, checks each one starts, and attaches them to the release, which takes about ten minutes. To build one yourself: `pip install pyinstaller pillow pywebview pystray`, then `python packaging/make_icon.py` and `pyinstaller packaging/whetnotes.spec`.
+## Updates
+
+Whetnotes checks for new versions a few times a day. When one is ready it offers to update: it downloads the new version, swaps it in and restarts, leaving your notes untouched. You can turn checking off, or check now, in **Preferences › Updates**. (Installed from the .deb, install the new .deb instead; Whetnotes opens the download page for you.) You can also update by hand at any time by installing the new version over the old one.
+
+## Privacy and safety
+
+- Whetnotes only talks to your own computer. The only things it ever fetches from the internet are:
+  - new versions, from this repository
+  - web pages you ask it to clip
+  - your own GitHub repository, if you turn on syncing
+- Your notes stay in the folder you chose, as plain text you can read without Whetnotes.
+- Running code from notes is off until you turn it on, separately on each computer, and code only runs when you click **Run**.
+
+## Questions and problems
+
+If something isn't working, or you have an idea, please open an issue on the **[Issues page](../../issues)**.
+
+---
+
+**Working on Whetnotes itself?** See **[DEVELOPING.md](DEVELOPING.md)** for running it from the code, how the code is laid out, the tests and making a release. **[DATA-FORMAT.md](DATA-FORMAT.md)** describes every file Whetnotes reads and writes, for anyone building an app that works with the same folder.
+
+## Licence
+
+Whetnotes is made by **Rowan Ainsbury** and is open source under the **[Apache License 2.0](LICENSE)**. You're welcome to use it, change it and share it, including in your own projects. If you share it or something built from it, keep the **[NOTICE](NOTICE)** file and credit Rowan Ainsbury, as the licence requires.
+
+Whetnotes includes [KaTeX](https://katex.org) (MIT), [highlight.js](https://highlightjs.org) (BSD 3-Clause) and [Mermaid](https://mermaid.js.org) (MIT), in `vendor/`, so maths, code and diagrams work offline. Each one's licence is in its folder.

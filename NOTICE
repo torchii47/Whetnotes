@@ -1,0 +1,13 @@
+Whetnotes
+Copyright 2026 Rowan Ainsbury
+
+Whetnotes was created by Rowan Ainsbury (https://github.com/torchii47/Whetnotes) and is licensed under the
+Apache License, Version 2.0 (see the LICENSE file).
+
+If you share Whetnotes, or something made from it, keep this NOTICE file with it and credit Rowan Ainsbury,
+as the licence requires.
+
+Whetnotes includes these libraries, in the vendor folder, each under its own licence (kept in its folder):
+- KaTeX (https://katex.org), MIT License
+- highlight.js (https://highlightjs.org), BSD 3-Clause License
+- Mermaid (https://mermaid.js.org), MIT License
