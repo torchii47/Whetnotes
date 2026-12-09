@@ -60,6 +60,8 @@ jobs:
           curl -sf -o "$RUNNER_TEMP/page.html" http://127.0.0.1:8799/
           grep -q "Whetnotes" "$RUNNER_TEMP/page.html"
           curl -sf -o /dev/null http://127.0.0.1:8799/vendor/katex/katex.min.js
+          curl -sf -o /dev/null http://127.0.0.1:8799/js/core.js
+          curl -sf -o /dev/null http://127.0.0.1:8799/css/whetnotes.css
           curl -sf http://127.0.0.1:8799/api/notes > /dev/null
           curl -sf -X POST -H "Content-Type: application/json" -d '{"title":"Smoke test","text":"hi","folder":""}' http://127.0.0.1:8799/api/notes
           test -f "$WHETNOTES_HOME/notes/Smoke test.md"

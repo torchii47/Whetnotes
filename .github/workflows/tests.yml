@@ -1,0 +1,34 @@
+# Runs Whetnotes' tests on every push and pull request, on Mac, Windows and Linux, with the oldest Python the app
+# supports (3.9, what a Mac has built in) and a current one. Run them yourself with:  python -m unittest discover -s tests -t .
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+        python: ["3.9", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Page test tools (jsdom)
+        run: npm install --prefix tests/js --no-audit --no-fund
+
+      - name: Tests
+        run: uv run --no-project --python ${{ matrix.python }} python -m unittest discover -s tests -t . -v

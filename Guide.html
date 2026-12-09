@@ -157,12 +157,13 @@
 <p>The same folder works on a Mac. The easiest way to share it is to put the Whetnotes folder in OneDrive (or another cloud folder) and sign in with the same account on the Mac. Then:</p>
 <ol class="steps">
   <li><b>Check for Python 3</b>Open Terminal and run <code>python3 --version</code>. If it isn't there, macOS offers to install it (or run <code>xcode-select --install</code>, which also installs Git).</li>
-  <li><b>Set it up once</b>In Terminal, type <code>cd </code>, drag the Whetnotes folder onto the Terminal window, press Enter, then run:
-<pre><code>chmod +x "Open Whetnotes.command"
-python3 -m pip install --user pywebview</code></pre></li>
-  <li><b>Open it</b>Double-click <code>Open Whetnotes.command</code>. It opens in its own window with the Mac's normal title bar. Closing the window quits it (there is no tray icon or mini note on a Mac).</li>
+  <li><b>Set it up once</b>In Terminal, type <code>cd </code>, drag the Whetnotes folder onto the Terminal window, press Enter, then run <code>chmod +x "Open Whetnotes.command"</code>.</li>
+  <li><b>Open it</b>Double-click <code>Open Whetnotes.command</code>. The first time it sets up Whetnotes' own small Python set-up (about a minute) and adds <b>Whetnotes</b> to your Applications folder. After that, open Whetnotes from Launchpad, Spotlight or the Dock like any other app.</li>
 </ol>
 <ul>
+  <li><b>The window:</b> Whetnotes' own header runs to the top of the window, with the red, yellow and green buttons on it; drag the header to move the window. The menu bar has Whetnotes' menus (File, Edit, View, Go, Note, Window, Help), with commands that can't be used right now greyed out.</li>
+  <li><b>The menu bar icon:</b> the whetstone by the clock opens Whetnotes, Today, the calendar or the weekly review, or quits. The red close button hides the window and leaves Whetnotes running there, so reminders and syncing carry on; <kbd>Cmd</kbd>+<kbd>Q</kbd> quits. Untick the close-button setting in Preferences if you'd rather it quit.</li>
+  <li><b>Open at login:</b> tick it in Preferences, and Whetnotes starts in the menu bar when you log in. macOS lists it under System Settings › General › Login Items.</li>
   <li>Reminders appear in Notification Centre. Allow notifications for Script Editor or Terminal the first time.</li>
   <li>Printing opens the note in your browser to print from there. Exports and Anki files go to Downloads.</li>
   <li>In OneDrive on the Mac, set <b>Always keep on this device</b> for the Whetnotes folder, so the files are there when you're offline.</li>
@@ -380,7 +381,7 @@ python3 -m pip install --user pywebview</code></pre></li>
 <p>Headings, lists, tables, quotes, <code>- [ ]</code> boxes you can tick, <code>==highlight==</code> and <code>~~strike~~</code> all work.</p>
 <ul>
   <li><b>Maths:</b> <code>$x^2$</code> inline, or <code>$$ … $$</code> on lines of their own (KaTeX). Dollar amounts like £5 or $10 are left alone.</li>
-  <li><b>Code with colours:</b> <code>```python</code>, <code>```java</code>, <code>```lisp</code> and most other languages (highlight.js).</li>
+  <li><b>Code with colours:</b> <code>```python</code>, <code>```java</code>, <code>```lisp</code> and most other languages (highlight.js). Code can also be run: see below.</li>
   <li><b>Diagrams:</b> a <code>```mermaid</code> block draws a flowchart, sequence diagram, Gantt chart and so on.</li>
   <li><b>Footnotes:</b> <code>text[^1]</code>, then <code>[^1]: The note.</code> on its own line anywhere. Or inline: <code>text^[The note.]</code>. They're numbered in order and listed at the end; click a number to jump to it.</li>
   <li><b>Comments:</b> <code>%% like this %%</code> (or <code>%%</code> on a line, lines, then <code>%%</code>) are hidden when reading.</li>
@@ -389,6 +390,19 @@ python3 -m pip install --user pywebview</code></pre></li>
 <pre><code>&gt; [!note] Title          (also tip, warning, question, example, quote, danger…)
 &gt; [!warning]- Title      (the - folds it shut, + folds it open)</code></pre>
 <p>KaTeX, highlight.js and Mermaid are kept in the <code>vendor</code> folder so they work offline.</p>
+<h4>Running code</h4>
+<p>Turn on Preferences › Running code, and Python, Java, Common Lisp, JavaScript, C, C++ and shell code blocks get a <b>▶ Run</b> button. Click it and the output appears under the block; error output is labelled <i>error output</i>. Click <b>■ Stop</b> to stop it, and a run that goes past the time limit (30 seconds unless you change it) is stopped for you.</p>
+<table>
+  <tr><th>Block</th><th>Runs with</th></tr>
+  <tr><td><code>```python</code> (or <code>py</code>)</td><td>Python 3</td></tr>
+  <tr><td><code>```java</code></td><td>Java 11 or later. Lines of code without a class are put inside one for you.</td></tr>
+  <tr><td><code>```lisp</code> (or <code>common-lisp</code>, <code>cl</code>)</td><td>SBCL (or CLISP)</td></tr>
+  <tr><td><code>```js</code> (or <code>javascript</code>)</td><td>Node.js</td></tr>
+  <tr><td><code>```c</code>, <code>```cpp</code></td><td>The computer's C or C++ compiler, then the program</td></tr>
+  <tr><td><code>```bash</code>, <code>```zsh</code>, <code>```powershell</code></td><td>That shell</td></tr>
+</table>
+<p>"Check what's installed" in Preferences lists what this computer has, and where to get anything missing. Each run starts in an empty folder of its own and gets no typed input.</p>
+<p><b>Only run code you trust.</b> It runs as you, with your permissions, just as if you ran it in a terminal. Running is off until you turn it on, it's set separately on each computer (syncing never turns it on), and a block only runs when you click Run.</p>
 </section>
 
 <section id="links" data-title="Links, embeds and mentions">
@@ -454,11 +468,14 @@ status: draft
 <table>
   <tr><th>Key</th><th>Does</th></tr>
   <tr><td><kbd>Space</kbd></td><td>Shows the answer</td></tr>
-  <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again, Hard, Good, Easy (easy cards come back less often)</td></tr>
+  <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again, Hard, Good, Easy. Each button shows when the card will come back.</td></tr>
 </table>
-<p>Progress is kept in <code>notes/_flashcards.json</code>. "Export for Anki" saves a file for Anki's File › Import.</p>
+<p>Cards are scheduled with <b>FSRS</b>, the method Anki uses: each one comes back just before you'd be likely to forget it, so cards you know well come back less and less often. "Aim to remember" in the flashcards window sets how sure that should be (90% is the usual choice; higher means more reviews). Progress is kept in <code>notes/_flashcards.json</code>, and cards reviewed with older versions of Whetnotes carry on from where they were.</p>
+<p><b>From Anki:</b> "Import from Anki…" takes an Anki deck (<code>.apkg</code>) or Anki's "Notes in Plain Text" export, and makes a note of cards for each deck in the <code>Anki</code> folder of your notes (cloze cards included). If Anki is recent and Whetnotes says it can't read the file, export again with <i>Support older Anki versions</i> ticked, or as plain text. Anki's review history isn't brought over, so imported cards start new. <b>To Anki:</b> "Export for Anki" saves a file for Anki's File › Import.</p>
 <h4>Citations</h4>
-<p>Export a .bib file from Zotero (or Mendeley) into the notes folder. Type <code>[@</code> to pick a source; <code>[@smith2020, p. 4]</code> shows (Smith and Jones, 2020, p. 4), and a Harvard reference list appears at the end of the note. A source that isn't in the .bib file is marked ⚠.</p>
+<p>Type <code>[@</code> and start typing an author, a title word or a year to pick a source; <code>[@smith2020, p. 4]</code> shows (Smith and Jones, 2020, p. 4), and a Harvard reference list appears at the end of the note. A source that isn't in your .bib files is marked ⚠.</p>
+<p><b>Where sources come from:</b> any .bib file in the notes folder, plus files you add in Preferences › Bibliography (each computer has its own list). <b>With Zotero</b>, install the <a href="https://retorque.re/zotero-better-bibtex/">Better BibTeX</a> add-on, right-click your library, choose <i>Export Library…</i>, pick <i>Better BibTeX</i>, tick <i>Keep updated</i>, save it, and add that file in Preferences. Zotero keeps it up to date and Whetnotes picks up the changes.</p>
+<p><b>Zotero's own picker:</b> with Zotero open, choose "Pick in Zotero…" at the bottom of the <code>[@</code> list (or "Insert a citation from Zotero" in the command palette). Zotero's search box opens; choose one or more sources, press Enter, and the citation goes into your note.</p>
 <h4>Word goal</h4>
 <p>From the … menu. Shows "1,234 of 2,000 words" and a bar under the title. Saved in the note as <code>word-goal: 2000</code>. Words in the properties block and code blocks aren't counted.</p>
 </section>
@@ -591,7 +608,9 @@ line:(both words)  section:(both words)  task-todo:essay  task-done:essay
 
 <section id="prefs" data-title="Preferences">
 <h3>Preferences</h3>
-<p>Theme (Paper, Legal pad, Graph paper, Kraft, Night desk, or one you made), text size, handwriting for items, mini note colour and whether it stays on top, reminders and the weekly review, the quick add shortcut, close to tray, and start with Windows.</p>
+<p>Theme (Paper, Legal pad, Graph paper, Kraft, Night desk, or one you made), text size, handwriting for items, mini note colour and whether it stays on top, reminders and the weekly review, the quick add shortcut, close to tray (the menu bar on a Mac), start with Windows (open at login on a Mac), your bibliography files, running code, and updates.</p>
+<h4>Updates</h4>
+<p>The downloaded app checks for a new version when it opens and a few times a day (turn that off in Preferences › Updates). When there is one, it offers <b>Update</b>: Whetnotes saves everything, downloads the new version, swaps it in and opens again. Your notes and settings aren't touched. "Check for Updates…" is also in the Whetnotes menu on a Mac. Run from the code, Whetnotes only says that a new version exists.</p>
 <p>The look is saved in <code>settings.json</code> and shared between computers. Everything else is saved on each computer (see <a href="#two-computers">Using it on two computers</a>).</p>
 </section>
 
@@ -655,7 +674,8 @@ line:(both words)  section:(both words)  task-todo:essay  task-done:essay
   <li><b>Connect each other computer</b>Install Whetnotes there, open it, and do the same with the same address. The notes come down. If that computer already had notes, they're combined, and where the same note was changed on both, both copies are kept.</li>
 </ol>
 <h4>Signing in</h4>
-<p>On Windows, a GitHub sign-in window may open the first time; sign in and Windows remembers it. If Whetnotes says the repository didn't let this computer in (usual on a Mac), it shows a <b>Sign in</b> step: make a token on GitHub with access to just your notes repository and <b>Contents: Read and write</b>, then paste your username and the token. The token is kept in the computer's password store (Windows Credential Manager or the Mac keychain).</p>
+<p>If Whetnotes says the repository didn't let this computer in, it shows a <b>Sign in</b> step. With a GitHub repository, choose <b>Sign in with GitHub</b>: Whetnotes shows a short code and opens GitHub, where you type it and choose Authorize. The first time, GitHub then asks you to <b>install</b> Whetnotes on your notes repository: choose <i>Only select repositories</i>, pick it, and Install. Whetnotes can then reach that repository and nothing else of yours. The sign-in is kept in the computer's password store (Windows Credential Manager or the Mac keychain) and renewed by itself; if it ever runs out, the Sign in step comes back.</p>
+<p>For other services, or if you'd rather, open "Use a token instead": make a token with access to just your notes repository and <b>Contents: Read and write</b>, then paste your username and the token.</p>
 <p>Saves are labelled "Whetnotes" rather than with your name or email, so GitHub's email privacy setting never blocks them. <b>Stop syncing</b> disconnects this computer; your notes stay where they are.</p>
 <p>Each sync saves a version, gets the other computer's changes, then sends this one's. It also syncs when the app opens. If the same note changed on both, this computer's copy stays and the other one is saved beside it as "<i>name</i> (from other computer)" to compare and tidy up. "Sync now" is also in the command palette.</p>
 </section>

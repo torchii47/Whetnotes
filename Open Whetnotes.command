@@ -27,6 +27,8 @@ if ! "$VENV/bin/python3" -c "import webview" >/dev/null 2>&1; then
   "$VENV/bin/python3" -m pip install --quiet --disable-pip-version-check --prefer-binary pywebview $PIN \
     || fail "Couldn't install pywebview (the reason is above). Whetnotes still works in the browser: python3 whetnotes.py"
 fi
+# Whetnotes.app in Applications (or ~/Applications), so it opens from Launchpad, Spotlight and the Dock after this
+"$VENV/bin/python3" whetnotes.py --make-mac-app >/dev/null 2>&1 || true
 nohup "$VENV/bin/python3" whetnotes.py >"$LOG" 2>&1 &
 sleep 1
 osascript -e 'tell application "Terminal" to close (every window whose name contains "Open Whetnotes")' >/dev/null 2>&1 &

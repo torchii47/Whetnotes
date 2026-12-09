@@ -43,7 +43,7 @@ Rules for any app:
 Two or more apps may edit the same folder, synced by OneDrive or Git. To avoid losing changes:
 
 1. **Write atomically.** Write to `<name>.tmp` beside the file, then rename it over the original.
-2. **Check before saving.** Remember the file's modification time when you read it. Before you save, check whether it has changed. If it has, reload the file and apply your change again; don't save over it.
+2. **Check before saving.** Remember the file's modification time when you read it. Before you save, check whether it has changed. If it has, reload the file and apply your change again; don't save over it. File systems only update modification times every few milliseconds (every second on some), so after saving, make sure the time has moved on from what it was before; if not, set it a little later. Whetnotes does this, so another app can trust that a save by Whetnotes always changes it.
 3. **Keep what you don't understand.** Keep unknown lines, and unknown parts inside `<!-- -->` comments, exactly as they are.
 4. **Delete by moving.** Move a deleted file to `_bin/` in the same top folder, named `<name> (deleted YYYY-MM-DD HHMMSS).md`. Never delete it outright.
 5. **Conflict copies.** Files named `<name> (from other computer).md` come from Git sync. Files with a computer name added come from OneDrive. Show these copies as normal notes, so the user can compare them and tidy up.
@@ -205,8 +205,16 @@ Canvases use [JSON Canvas 1.0](https://jsoncanvas.org), the format Obsidian uses
 ## 6. Flashcard progress (`notes/_flashcards.json`)
 
 ```json
-{"cards": {"<id>": {"ease": 2.5, "ivl": 3, "reps": 2, "lapses": 0, "due": "2026-12-11", "last": "2026-12-08"}}}
+{"cards": {"<id>": {"s": 11.32, "d": 5.28, "reps": 2, "lapses": 0, "ivl": 11, "due": "2026-12-19", "last": "2026-12-08"}}}
 ```
+
+- `s`: stability, in days (how long until the chance of remembering the card falls to 90%).
+- `d`: difficulty, 1 (easy) to 10 (hard).
+- `due`, `last`: when it's next due, and when it was last reviewed (`YYYY-MM-DD`).
+- `ivl`: the days from `last` to `due`. `reps`, `lapses`: how many reviews, and how many of those were "Again".
+
+Cards saved by older versions of Whetnotes have `ease` and `ivl` instead of `s` and `d`. Keep them as they are; the
+next review turns them into the new form (`s` = `ivl`, `d` from `ease`, see `fromOld` in `js/fsrs.js`).
 
 `<id>` is a 32-bit FNV-1a hash of the question, written in base 36. To make it:
 
@@ -216,7 +224,19 @@ Canvases use [JSON Canvas 1.0](https://jsoncanvas.org), the format Obsidian uses
 
 Cards whose `due` date is today or earlier (or that have no entry yet) are due.
 
-Grades are 0 Again, 1 Hard, 2 Good and 3 Easy. Scheduling is SM-2-like; the exact rules are in `schedule()` in `index.html`.
+Grades are 0 Again, 1 Hard, 2 Good and 3 Easy. Scheduling is **FSRS-5** with its published default parameters, the
+method Anki uses; `js/fsrs.js` is the reference (about 80 lines, no dependencies) and `tests/test_flashcards.py`
+checks it. In short, with `G` = grade + 1 and `R(t, S) = (1 + 19/81 · t/S)^-0.5` for a card last seen `t` days ago:
+
+- **New card:** `S = w[G-1]`, `D = w4 − e^(w5·(G−1)) + 1`.
+- **Seen again the same day:** `S = S · e^(w17·(G − 3 + w18))`.
+- **Remembered (G = 2, 3, 4):** `S = S · (1 + e^w8 · (11 − D) · S^−w9 · (e^(w10·(1−R)) − 1) · (w15 if Hard) · (w16 if Easy))`.
+- **Forgotten (G = 1):** `S = min(S, w11 · D^−w12 · ((S+1)^w13 − 1) · e^(w14·(1−R)))`, and it's due again today.
+- **Difficulty:** `D = w7 · D₀(4) + (1 − w7) · (D − w6·(G−3) · (10−D)/9)`, kept between 1 and 10.
+- **Next due:** `round(S / (19/81) · (retention^−2 − 1))` days, at least 1 (that's `S` days at 90%). `retention` is the
+  shared setting `cardRetention` (0.8 to 0.95, default 0.9).
+
+Notes made by "Import from Anki" are ordinary notes in `notes/Anki/`, one per deck, with `- question :: answer` lines.
 
 ## 6b. Bookmarks (`notes/_bookmarks.json`)
 
@@ -246,9 +266,10 @@ Grades are 0 Again, 1 Hard, 2 Good and 3 Easy. Scheduling is SM-2-like; the exac
   - `uniqueFolder`: where unique notes (named `YYYYMMDDHHmm`) go.
   - `clipFolder`: where the web clipper saves pages (default `Clippings`).
   - `theme` may also be `custom:<name>`, a theme from `themes/` (section 8b).
+  - `cardRetention`: how likely you should be to remember a flashcard when it comes back (section 6).
 
   Add your own keys if you need them, but keep the ones that are already there.
-- **Per-device settings:** window position, reminders, the quick-add key, Git sync, the list of vaults and `dataFolder` (where this device keeps the `Whetnotes` folder, if not the usual place) are kept on each device, outside the synced folder. Open tabs, the right pane, saved layouts, graph filters and colour groups are kept in the app's own browser storage on each device. A mobile app should keep its own settings on the device too.
+- **Per-device settings:** window position, reminders, the quick-add key, Git sync, the list of vaults, `dataFolder` (where this device keeps the `Whetnotes` folder, if not the usual place), `bibFiles` (extra .bib files, such as a Zotero export, by full path) and `codeRun` / `codeTimeout` (whether code blocks may run, and for how long) are kept on each device, outside the synced folder. `codeRun` must never be taken from a synced file: a note shared by someone else shouldn't be able to turn running code on. Open tabs, the right pane, saved layouts, graph filters and colour groups are kept in the app's own browser storage on each device. A mobile app should keep its own settings on the device too.
 
 ## 8b. Themes (`themes/<name>.json`)
 

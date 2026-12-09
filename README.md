@@ -25,10 +25,10 @@ The builds aren't signed with a paid developer certificate, which is why Windows
 
 ## Running it from the code
 
-You need Python 3.10 or later. There is nothing else to install for the basic version.
+You need Python 3.9 or later (a Mac's own Python is fine). There is nothing else to install for the basic version.
 
 - **Windows:** double-click `Open Whetnotes.bat`.
-- **Mac:** run `chmod +x "Open Whetnotes.command"` once, then double-click it.
+- **Mac:** run `chmod +x "Open Whetnotes.command"` once, then double-click it. The first time, it sets up its own small Python set-up in `~/Library/Application Support/Whetnotes/python` (so its window library never touches the Mac's Python) and adds **Whetnotes** to Applications; after that, open it like any other app.
 - **Anywhere:** `python whetnotes.py`, then open <http://127.0.0.1:8767>.
 
 For a window of its own (with a tray icon and a mini note on Windows):
@@ -38,6 +38,20 @@ pip install --user pywebview pystray
 ```
 
 `Guide.html` is the full user guide: open it in a browser, or press F1 in the app. `DATA-FORMAT.md` describes every file the app reads and writes, for anyone writing another app that works with the same folder.
+
+## How the code is laid out
+
+- `whetnotes.py` starts the app. The app itself is the `whet` package: `config` (folders and fixed settings), `fileio`, `prefs`, `vaults`, `library` (notes and lists on disk, history, citations), `calendar`, `reminders`, `themes`, `clipper`, `gitsync`, `github` (Sign in with GitHub), `updater`, `anki`, `runner` (running code blocks), `zotero`, `webserver` (the local server the page talks to), and the windows: `native`, `win` (Windows: tray, mini note, hotkey), `mac` (menu bar, menus, Whetnotes.app, open at login) and `main`.
+- The page is `index.html` with `css/whetnotes.css` and the scripts in `js/`, loaded in order and sharing one set of names: `core`, `render`, `notes`, `graph`, `fsrs`, `notes-more`, `commands`, `canvas`, `app`, `prefs`, `shell`, `extras` (which starts everything).
+- Folders the app reads change while it runs (switching vaults or data folders), so other modules use them as `config.NOTES_DIR` and so on, never a copy.
+
+## Tests
+
+```
+python -m unittest discover -s tests -t .
+```
+
+They start real copies of the app with throwaway folders and test it through the same requests the page makes: notes and lists, conflicts, Git syncing between two "computers" (a local repository, no network), the data folder, flashcard scheduling and Anki import, running code (each language that's installed), citations, the Mac app and login item, and that the page loads without a script error. The page tests need Node.js; for the full page load also run `npm install --prefix tests/js` (jsdom). GitHub runs them on Mac, Windows and Linux with Python 3.9 and 3.13 on every push (`.github/workflows/tests.yml`).
 
 ## Your data
 

@@ -17,6 +17,7 @@ a = Analysis(
     [str(ROOT / "whetnotes.py")],
     pathex=[str(ROOT)],
     datas=[(str(ROOT / "index.html"), "."), (str(ROOT / "Guide.html"), "."), (str(ROOT / "vendor"), "vendor"),
+           (str(ROOT / "js"), "js"), (str(ROOT / "css"), "css"),
            (str(VERSION_FILE), ".")],
     excludes=["tkinter", "test"],
     noarchive=False,
