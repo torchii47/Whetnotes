@@ -38,14 +38,14 @@ GH_REPO = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", 
 def github_post(url, fields):
     req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode(),
                                  headers={"Accept": "application/json", "User-Agent": f"Whetnotes/{updater.VERSION}"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with config.https_open(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
 def github_get(path, token):
     req = urllib.request.Request("https://api.github.com" + path, headers={
         "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": f"Whetnotes/{updater.VERSION}"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with config.https_open(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 

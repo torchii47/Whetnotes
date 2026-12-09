@@ -93,7 +93,7 @@ def update_check():
     req = urllib.request.Request(f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest",
                                  headers={"User-Agent": f"Whetnotes/{VERSION}", "Accept": "application/vnd.github+json"})
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with config.https_open(req, timeout=20) as resp:
             rel = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as err:
         msg = ("Couldn't find any releases. The repository may be private, or nothing is published yet." if err.code == 404
@@ -227,7 +227,7 @@ def update_install():
         archive = work / asset["name"]
         req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": f"Whetnotes/{VERSION}"})
         digest, total, size = hashlib.sha256(), int(asset.get("size") or 0), 0
-        with urllib.request.urlopen(req, timeout=60) as resp, open(archive, "wb") as out:
+        with config.https_open(req, timeout=60) as resp, open(archive, "wb") as out:
             while True:
                 chunk = resp.read(1 << 16)
                 if not chunk:

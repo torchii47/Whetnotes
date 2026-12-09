@@ -96,3 +96,23 @@ class Linux(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Certificates(unittest.TestCase):
+    """The packaged app looks for certificates where the build machine kept them. When they aren't there, the
+    system's own bundle must be used, or every update check fails as "couldn't reach GitHub"."""
+
+    def test_uses_the_system_bundle_when_the_built_in_place_is_missing(self):
+        import ssl
+        from whet import config
+        bundle = next((ca for ca in config.CA_FILES if os.path.isfile(ca)), None)
+        if not bundle:
+            self.skipTest("no system certificate bundle on this computer")
+        missing = ssl.DefaultVerifyPaths("/nowhere/cert.pem", "/nowhere/certs", "", "", "", "")
+        loaded = []
+        real = ssl.SSLContext.load_verify_locations
+        with mock.patch("ssl.get_default_verify_paths", return_value=missing), \
+             mock.patch.object(ssl.SSLContext, "load_verify_locations",
+                               lambda self, cafile=None, *a, **k: (loaded.append(cafile), real(self, cafile, *a, **k))):
+            config.ssl_context()
+        self.assertIn(bundle, loaded)

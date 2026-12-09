@@ -3,8 +3,10 @@ folders through config.<NAME>, because switching vaults or data folders changes 
 import json
 import os
 import re
+import ssl
 import sys
 import threading
+import urllib.request
 from pathlib import Path
 
 
@@ -23,6 +25,40 @@ FROZEN = bool(getattr(sys, "frozen", False))        # the packaged app (PyInstal
 
 
 APP_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))   # index.html, js/, css/, vendor/: the folder above this package
+
+
+CA_FILES = ("/etc/ssl/cert.pem",                       # macOS, and some Linux
+            "/etc/ssl/certs/ca-certificates.crt",      # Debian, Ubuntu, Arch
+            "/etc/pki/tls/certs/ca-bundle.crt",        # Fedora, RHEL
+            "/etc/ssl/ca-bundle.pem")                  # openSUSE
+
+
+def ssl_context():
+    """Certificates for HTTPS. The packaged app's OpenSSL looks for them where they were on the build machine,
+    which usually isn't there on the user's computer (always so on a Mac): every check then failed as
+    "couldn't reach GitHub". Use the system's own bundle, then certifi's, when the built-in place is missing."""
+    ctx = ssl.create_default_context()
+    paths = ssl.get_default_verify_paths()
+    if any(p and os.path.exists(p) for p in (paths.cafile, paths.capath)) and not FROZEN:
+        return ctx
+    for ca in CA_FILES:
+        if os.path.isfile(ca):
+            try:
+                ctx.load_verify_locations(cafile=ca)
+                return ctx
+            except (OSError, ssl.SSLError):
+                pass
+    try:
+        import certifi
+        ctx.load_verify_locations(cafile=certifi.where())
+    except (ImportError, OSError, ssl.SSLError):
+        pass
+    return ctx
+
+
+def https_open(req, timeout):
+    """urllib.request.urlopen with the certificates above."""
+    return urllib.request.urlopen(req, timeout=timeout, context=ssl_context())
 
 
 def documents_dir():
