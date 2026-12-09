@@ -1,5 +1,5 @@
 // Loads Whetnotes' page from a running copy of the app in jsdom (a browser without a screen) and fails on any
-// script error. Run by tests/test_page.py when jsdom is installed (npm install --prefix tests/js).
+// script error. Run by tests/test_page.py when jsdom is installed (npm install, in tests/js).
 const { JSDOM, VirtualConsole } = require("jsdom");
 const url = process.argv[2] || "http://127.0.0.1:8795/";
 const vc = new VirtualConsole();

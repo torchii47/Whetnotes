@@ -28,7 +28,8 @@ jobs:
           node-version: "22"
 
       - name: Page test tools (jsdom)
-        run: npm install --prefix tests/js --no-audit --no-fund
+        working-directory: tests/js
+        run: npm install --no-audit --no-fund
 
       - name: Tests
         run: uv run --no-project --python ${{ matrix.python }} python -m unittest discover -s tests -t . -v

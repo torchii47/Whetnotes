@@ -51,7 +51,7 @@ pip install --user pywebview pystray
 python -m unittest discover -s tests -t .
 ```
 
-They start real copies of the app with throwaway folders and test it through the same requests the page makes: notes and lists, conflicts, Git syncing between two "computers" (a local repository, no network), the data folder, flashcard scheduling and Anki import, running code (each language that's installed), citations, the Mac app and login item, and that the page loads without a script error. The page tests need Node.js; for the full page load also run `npm install --prefix tests/js` (jsdom). GitHub runs them on Mac, Windows and Linux with Python 3.9 and 3.13 on every push (`.github/workflows/tests.yml`).
+They start real copies of the app with throwaway folders and test it through the same requests the page makes: notes and lists, conflicts, Git syncing between two "computers" (a local repository, no network), the data folder, flashcard scheduling and Anki import, running code (each language that's installed), citations, the Mac app and login item, and that the page loads without a script error. The page tests need Node.js; for the full page load also run `npm install` in `tests/js` (jsdom). GitHub runs them on Mac, Windows and Linux with Python 3.9 and 3.13 on every push (`.github/workflows/tests.yml`).
 
 ## Your data
 

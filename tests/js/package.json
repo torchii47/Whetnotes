@@ -1,6 +1,6 @@
 {
   "name": "whetnotes-page-tests",
   "private": true,
-  "description": "Loads Whetnotes' page in jsdom to catch script errors. Install with: npm install --prefix tests/js",
+  "description": "Loads Whetnotes' page in jsdom to catch script errors. Install with: npm install (in tests/js)",
   "dependencies": { "jsdom": "^26.0.0" }
 }

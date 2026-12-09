@@ -29,6 +29,6 @@ packaging/build/
 # The copy script, kept beside the code but not published
 update_from_working_copy.py
 
-# Test tools (npm install --prefix tests/js)
+# Test tools (npm install, in tests/js)
 tests/js/node_modules/
 tests/js/package-lock.json

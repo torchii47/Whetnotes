@@ -38,7 +38,7 @@ def have_jsdom():
     return subprocess.run([NODE, "-e", "require.resolve('jsdom')"], cwd=str(JS_DIR), capture_output=True).returncode == 0
 
 
-@unittest.skipUnless(have_jsdom(), "jsdom isn't installed (npm install --prefix tests/js)")
+@unittest.skipUnless(have_jsdom(), "jsdom isn't installed (run npm install in tests/js)")
 class PageLoads(AppTest):
     def test_page_loads_without_script_errors(self):
         r = subprocess.run([NODE, str(JS_DIR / "smoke.js"), self.app.url("/")], capture_output=True, text=True, timeout=120)

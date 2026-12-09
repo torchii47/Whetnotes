@@ -75,8 +75,8 @@ class Notes(AppTest):
             r = self.app.post("/api/notes", {"title": title, "text": "x", "folder": ""})
             if r["_status"] == 200:                 # cleaned into a safe name inside the folder
                 self.assertNotIn("..", r["file"])
-                self.assertTrue((self.app.home / "notes" / r["file"]).resolve().is_relative_to(self.app.home / "notes")
-                                if hasattr(type(self.app.home), "is_relative_to") else True)
+                notes = (self.app.home / "notes").resolve()     # resolved: on a Mac /var is really /private/var
+                self.assertIn(notes, (notes / r["file"]).resolve().parents)
         self.assertEqual(self.app.put("/api/notes/../settings.json", {"text": "x", "mtime": "1"})["_status"], 404)
 
 
