@@ -76,8 +76,19 @@ def which(*names):
         if found:
             if IS_MAC and found == "/usr/bin/java" and not mac_has_jdk():
                 continue          # macOS's stand-in that only offers to install Java
+            if IS_WIN and n == "bash" and wsl_stub(found):
+                continue          # Windows' stand-in for Linux (WSL): use Git's bash instead
             return found
     return None
+
+
+def wsl_stub(path):
+    """C:\\Windows\\System32\\bash.exe starts Linux (WSL), which often isn't set up: not the bash people mean."""
+    windows = Path(os.environ.get("SystemRoot", r"C:\Windows"))
+    try:
+        return Path(path).resolve().parent in (windows / "System32", windows / "Sysnative")
+    except OSError:
+        return False
 
 
 def mac_has_jdk():
@@ -265,14 +276,19 @@ class Job:
     def pump(self, pipe, stream):
         import codecs
         dec = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        held = ""                 # a \r at the end of one chunk may be half of a \r\n split across two
         while True:
             chunk = pipe.read1(4096) if hasattr(pipe, "read1") else pipe.read(4096)
             if not chunk:
                 break
-            self.add(stream, dec.decode(chunk))
-        tail = dec.decode(b"", final=True)
+            text = held + dec.decode(chunk)
+            held = "\r" if text.endswith("\r") else ""
+            text = text[:-1] if held else text
+            if text:
+                self.add(stream, text.replace("\r\n", "\n"))      # Windows line endings: shown the same everywhere
+        tail = held + dec.decode(b"", final=True)
         if tail:
-            self.add(stream, tail)
+            self.add(stream, tail.replace("\r\n", "\n"))
 
 
 def start(lang, code, timeout):

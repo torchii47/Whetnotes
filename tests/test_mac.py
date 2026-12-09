@@ -2,6 +2,7 @@
 any system; macOS-only parts (the icon) are skipped elsewhere."""
 import os
 import plistlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -32,7 +33,9 @@ class MacApp(unittest.TestCase):
         self.assertEqual(info["CFBundleExecutable"], "Whetnotes")
         exe = path / "Contents/MacOS/Whetnotes"
         self.assertTrue(os.access(exe, os.X_OK))
-        self.assertEqual(subprocess.run(["bash", "-n", str(exe)]).returncode, 0)
+        bash = shutil.which("bash")
+        if bash and not (os.name == "nt" and "system32" in bash.lower()):    # not Windows' Linux (WSL) stand-in
+            self.assertEqual(subprocess.run([bash, "-n", str(exe)]).returncode, 0)
         self.assertIn(str(mac.APP_DIR), exe.read_text())
         with mock.patch.object(mac, "app_folders", lambda: (self.home / "nowhere", self.home / "Applications")):
             self.assertEqual(mac.mac_app_bundle(), path)

@@ -27,5 +27,23 @@ class Saving(unittest.TestCase):
         self.assertEqual(fileio.safe_name("ok.md", root), root / "ok.md")
 
 
+
+class RunOutput(unittest.TestCase):
+    def test_windows_line_endings_become_plain_ones_even_split_across_reads(self):
+        import io
+        from whet import runner
+
+        class Pipe(io.RawIOBase):
+            def __init__(self, chunks):
+                self.chunks = list(chunks)
+
+            def read1(self, n=-1):
+                return self.chunks.pop(0) if self.chunks else b""
+
+        job = runner.Job("python", "x", 5)
+        job.pump(Pipe([b"one\r", b"\ntwo\r\n", "café\r\n".encode()[:4], "café\r\n".encode()[4:], b"end\r"]), "out")
+        self.assertEqual("".join(t for _, t in job.output), "one\ntwo\ncafé\nend\r")
+
+
 if __name__ == "__main__":
     unittest.main()
