@@ -365,7 +365,7 @@ function save(L){
   const text = L.text;
   L.saving = (async () => {
     try {
-      const r = await api("PUT", "/api/lists/" + encodeURIComponent(L.file), {text, mtime:L.mtime});
+      const r = await api("PUT", "api/lists/" + encodeURIComponent(L.file), {text, mtime:L.mtime});
       L.mtime = r.mtime; setStatus("Saved");
     } catch (e){
       if (e.status === 409){
@@ -390,7 +390,7 @@ const editingNow = () => !!(document.activeElement?.isContentEditable || documen
 async function refresh(force, overwrite){
   if (!force && (editingNow() || busy() || document.querySelector("dialog[open]") || menu.classList.contains("open"))) return;
   let data;
-  try { data = await api("GET", "/api/lists"); state.fails = 0; }
+  try { data = await api("GET", "api/lists"); state.fails = 0; }
   catch (e){ state.lastError = String(e); if (++state.fails > 1) setStatus("App not running", true); return; }
   if (document.getElementById("status").classList.contains("bad") && !busy()) setStatus("");
   state.folder = data.folder; state.listFolders = data.folders || [];

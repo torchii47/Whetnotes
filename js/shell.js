@@ -173,7 +173,7 @@ $("#new-btn").onclick = () => newList();
 $("#pdf-close").onclick = pdfClose;
 $("#pdf-go").onclick = () => state.pdf && pdfOpen(state.pdf.name, $("#pdf-page").value);
 $("#pdf-page").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#pdf-go").click(); } });
-$("#pdf-ext").onclick = () => state.pdf && api("POST", "/api/open-attachment", {name:state.pdf.name}).catch(() => toast("Could not open it."));
+$("#pdf-ext").onclick = () => state.pdf && api("POST", "api/open-attachment", {name:state.pdf.name}).catch(() => toast("Could not open it."));
 $("#pdf-link").onclick = () => {
   if (!state.pdf) return;
   const p = Math.max(1, +$("#pdf-page").value || 1);
@@ -214,10 +214,10 @@ document.addEventListener("click", e => {
 $("#search").addEventListener("keydown", e => { if (e.key === "Enter" && state.search){ e.preventDefault(); goSearch(); } });
 $("#search-all").onclick = () => goSearch();
 async function goSearch(){ await loadArchive(); setView("search", null, true); render(); $("#main").scrollTop = 0; }
-$("#tpl-folder").onclick = () => api("POST", "/api/open-folder", {kind:"templates"}).catch(() => toast("Could not open the folder."));
-$("#terms-folder").onclick = () => api("POST", "/api/open-folder", {kind:"calendars"}).catch(() => toast("Could not open the folder."));
+$("#tpl-folder").onclick = () => api("POST", "api/open-folder", {kind:"templates"}).catch(() => toast("Could not open the folder."));
+$("#terms-folder").onclick = () => api("POST", "api/open-folder", {kind:"calendars"}).catch(() => toast("Could not open the folder."));
 $("#feed-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#feed-url").value); $("#feed-copy").textContent = "✓ Copied"; } catch { $("#feed-url").select(); document.execCommand("copy"); $("#feed-copy").textContent = "✓ Copied"; } };
-$("#feed-download").onclick = async () => { try { const t = await (await fetch("/calendar.ics")).text(); download("Whetnotes.ics", t, "text/calendar;charset=utf-8"); } catch { toast("Could not make the file."); } };
+$("#feed-download").onclick = async () => { try { const t = await (await fetch("calendar.ics")).text(); download("Whetnotes.ics", t, "text/calendar;charset=utf-8"); } catch { toast("Could not make the file."); } };
 $("#date-input").addEventListener("input", () => { const d = $("#date-input").value, evs = validIso(d) ? eventsOn(d) : []; $("#date-warn").textContent = evs.length ? "⚠ That day is in: " + evs.map(e => e.title).join(", ") : ""; });
 
 $("#sheet").addEventListener("click", e => {
@@ -240,7 +240,7 @@ $("#sheet").addEventListener("click", e => {
     if (ds.archDelete){
       confirmBox("Delete this archived list?", "It goes to checklists\\_archive\\_bin, so it can be got back from File Explorer.", "Delete").then(async ok => {
         if (!ok) return;
-        try { await api("POST", "/api/delete", {kind:"archive", file:ds.archDelete}); } catch { toast("Could not delete it."); return; }
+        try { await api("POST", "api/delete", {kind:"archive", file:ds.archDelete}); } catch { toast("Could not delete it."); return; }
         await loadArchive(); render();
       });
       return;

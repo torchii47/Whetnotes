@@ -26,7 +26,7 @@ function applySettings(){
   document.documentElement.style.setProperty("--zoom", (SIZES.find(s => s[0] === settings.textSize) || SIZES[1])[2]);
 }
 async function loadSettings(){
-  try { Object.assign(settings, await api("GET", "/api/settings")); } catch {}
+  try { Object.assign(settings, await api("GET", "api/settings")); } catch {}
   await loadThemes();
   applySettings();
 }
@@ -34,7 +34,7 @@ let settingsTimer;
 function saveSettings(tellShell = true){
   clearTimeout(settingsTimer);
   settingsTimer = setTimeout(async () => {
-    try { await api("PUT", "/api/settings", settings); } catch { toast("Could not save preferences."); return; }
+    try { await api("PUT", "api/settings", settings); } catch { toast("Could not save preferences."); return; }
     if (tellShell && shell.native){
       const r = await shell.call("settings_changed");
       if (r && settings.startWithWindows && !r.startup) toast("Could not add Whetnotes to the Startup folder.");
@@ -115,7 +115,7 @@ function gitText(r){
 }
 async function gitStatus(info){
   const el = $("#pref-git-msg");
-  try { info ||= await api("GET", "/api/git"); } catch { el.textContent = ""; return; }
+  try { info ||= await api("GET", "api/git"); } catch { el.textContent = ""; return; }
   el.textContent = gitText(info);
   $("#pref-git-remote").textContent = info.remote || "none";
   $("#pref-git-setup").textContent = info.needAuth ? "Sign in…" : info.remote ? "Change…" : "Set up syncing…";
@@ -129,7 +129,7 @@ async function gitStatus(info){
 /* ---------- bibliography (Zotero) ---------- */
 async function bibStatus(r){
   const ul = $("#pref-bib-list");
-  try { r ||= await api("GET", "/api/bib"); } catch { ul.innerHTML = ""; return; }
+  try { r ||= await api("GET", "api/bib"); } catch { ul.innerHTML = ""; return; }
   state.bib = Object.fromEntries(r.entries.map(e => [e.key, e])); state.bibFiles = r.files; state.bibSources = r.sources || [];
   ul.innerHTML = (r.sources || []).map(f => `<li>${f.found ? "✓" : "✗"} <b>${esc(f.name)}</b>: ${f.found ? `${f.count} source${f.count === 1 ? "" : "s"}` : "can't be found"}`
     + `${f.where === "notes" ? " (in the notes folder)" : ` <button type="button" class="btn small" data-bib-remove="${esc(f.path)}">Remove</button>`}</li>`).join("")
@@ -137,19 +137,19 @@ async function bibStatus(r){
 }
 $("#pref-bib-list").addEventListener("click", async e => {
   const b = e.target.closest("[data-bib-remove]"); if (!b) return;
-  try { bibStatus(await api("POST", "/api/bib-files", {action:"remove", path:b.dataset.bibRemove})); } catch (err){ toast(err.message || "Couldn't remove it."); }
+  try { bibStatus(await api("POST", "api/bib-files", {action:"remove", path:b.dataset.bibRemove})); } catch (err){ toast(err.message || "Couldn't remove it."); }
 });
 $("#pref-bib-add").onclick = async () => {
   let path = null;
   if (typeof window.pywebview?.api?.pick_file === "function") path = await shell.call("pick_file");
   if (!path){ const v = await ask({title:"Add a .bib file", text:"", textLabel:IS_MAC ? "The file's full path, e.g. /Users/me/Zotero/My Library.bib" : "The file's full path, e.g. C:\\Users\\me\\Zotero\\My Library.bib", ok:"Add"}); path = v?.text || null; }
   if (!path) return;
-  try { bibStatus(await api("POST", "/api/bib-files", {action:"add", path})); $("#pref-bib-msg").textContent = "✓ Added."; }
+  try { bibStatus(await api("POST", "api/bib-files", {action:"add", path})); $("#pref-bib-msg").textContent = "✓ Added."; }
   catch (err){ $("#pref-bib-msg").textContent = "⚠ " + (err.message || "Couldn't add it."); }
 };
 $("#pref-bib-zotero").onclick = async () => {
   const m = $("#pref-bib-msg"); m.textContent = "Checking…";
-  try { const r = await api("POST", "/api/zotero", {action:"probe"});
+  try { const r = await api("POST", "api/zotero", {action:"probe"});
     m.textContent = r.ready ? "✓ Zotero and Better BibTeX are ready: “Pick in Zotero…” will work." : "✗ Zotero isn't open, or Better BibTeX isn't installed in it."; }
   catch { m.textContent = "⚠ Couldn't check."; }
 };
@@ -166,14 +166,14 @@ $("#pref-coderun").addEventListener("change", async e => {
 $("#pref-codelangs").onclick = async () => {
   const ul = $("#pref-codelangs-list");
   ul.hidden = false; ul.innerHTML = "<li>Looking…</li>";
-  let r; try { r = await api("GET", "/api/run-langs"); } catch { ul.innerHTML = "<li>Couldn't check.</li>"; return; }
+  let r; try { r = await api("GET", "api/run-langs"); } catch { ul.innerHTML = "<li>Couldn't check.</li>"; return; }
   ul.innerHTML = r.languages.map(l => l.found ? `<li>✓ <b>${esc(l.name)}</b>: ${esc(l.path)}</li>`
     : `<li>✗ <b>${esc(l.name)}</b>: not found. Get it from ${esc(l.install)}</li>`).join("");
 };
 
 /* ---------- updates ---------- */
 async function updateStatus(u){
-  try { u ||= await api("GET", "/api/update"); } catch { return null; }
+  try { u ||= await api("GET", "api/update"); } catch { return null; }
   const dev = u.version === "dev";
   $("#pref-upd-ver").textContent = dev ? "running from the code" : u.version;
   $("#pref-upd-msg").textContent = (u.error ? "⚠ " : "") + (u.message || (dev ? "" : "Not checked yet."))
@@ -186,21 +186,21 @@ async function updateStatus(u){
 }
 $("#pref-upd-check").onclick = async () => {
   $("#pref-upd-msg").textContent = "Checking…";
-  try { updateStatus(await api("POST", "/api/update", {action:"check"})); } catch (e){ $("#pref-upd-msg").textContent = "⚠ " + (e.message || "Could not check."); }
+  try { updateStatus(await api("POST", "api/update", {action:"check"})); } catch (e){ $("#pref-upd-msg").textContent = "⚠ " + (e.message || "Could not check."); }
 };
 $("#pref-upd-install").onclick = () => installUpdate();
 async function installUpdate(){
-  const u = await api("GET", "/api/update").catch(() => null);
+  const u = await api("GET", "api/update").catch(() => null);
   if (!u?.available) return;
-  if (!u.canInstall){ api("POST", "/api/update", {action:"page"}).catch(() => toast("Could not open the browser.")); return; }
+  if (!u.canInstall){ api("POST", "api/update", {action:"page"}).catch(() => toast("Could not open the browser.")); return; }
   if (!await confirmBox(`Update to Whetnotes ${u.latest}?`, "Whetnotes saves everything, downloads the new version, then closes and opens again. Your notes and settings aren't touched.", "Update and restart")) return;
   state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
   for (let i = 0; i < 60 && busy(); i++) await new Promise(r => setTimeout(r, 50));
-  try { await api("POST", "/api/update", {action:"install"}); } catch (e){ toast(e.message || "Could not start the update."); return; }
+  try { await api("POST", "api/update", {action:"install"}); } catch (e){ toast(e.message || "Could not start the update."); return; }
   const show = m => { toast(m); const el = $("#pref-upd-msg"); if (el) el.textContent = m; };
   for (let gone = 0; ; ){
     await new Promise(r => setTimeout(r, 1000));
-    let s; try { s = await api("GET", "/api/update"); } catch { s = null; }
+    let s; try { s = await api("GET", "api/update"); } catch { s = null; }
     if (s){
       if (s.version !== u.version){ location.reload(); return; }          // the new version is answering
       updateStatus(s);
@@ -212,7 +212,7 @@ async function installUpdate(){
 let updateToldAbout = "";
 async function updateNotice(){
   if (settings.updateCheck === false) return;
-  const u = await api("GET", "/api/update").catch(() => null);
+  const u = await api("GET", "api/update").catch(() => null);
   if (!u?.available || u.busy || updateToldAbout === u.latest) return;
   updateToldAbout = u.latest;
   toast(`Whetnotes ${u.latest} is available.`, u.canInstall ? "Update" : "Download", installUpdate);
@@ -221,7 +221,7 @@ if (!MODE){ setTimeout(updateNotice, 30000); setInterval(updateNotice, 3600000);
 
 /* ---------- where the notes are kept ---------- */
 async function dataFolderStatus(){
-  let d; try { d = await api("GET", "/api/data-folder"); } catch { return; }
+  let d; try { d = await api("GET", "api/data-folder"); } catch { return; }
   $("#pref-data-path").textContent = d.path;
   $("#pref-data-default").hidden = !d.chosen || d.fixed;
   $("#pref-data-choose").disabled = d.fixed;
@@ -240,9 +240,9 @@ async function pickFolder(title){
 async function chooseDataFolder(){
   const path = await pickFolder("Where should your notes be kept?");
   if (!path) return;
-  let c; try { c = await api("POST", "/api/data-folder", {action:"check", path}); } catch (e){ toast(e.message || "Can't use that folder."); return; }
+  let c; try { c = await api("POST", "api/data-folder", {action:"check", path}); } catch (e){ toast(e.message || "Can't use that folder."); return; }
   if (c.same){ toast("Your notes are already kept there."); return; }
-  const git = await api("GET", "/api/git").catch(() => ({}));
+  const git = await api("GET", "api/git").catch(() => ({}));
   const facts = [];
   const count = [c.lists && `${c.lists} list${c.lists === 1 ? "" : "s"}`, c.notes && `${c.notes} note${c.notes === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
   if (c.hasData) facts.push(`It already has Whetnotes ${count ? `notes in it (${count})` : "settings in it"}. Whetnotes will use those. The notes you have now stay where they are.`);
@@ -264,13 +264,13 @@ async function switchDataFolder(body){
   state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
   for (let i = 0; i < 60 && busy(); i++) await new Promise(r => setTimeout(r, 50));
   try {
-    const r = await api("POST", "/api/data-folder", body);
+    const r = await api("POST", "api/data-folder", body);
     toast(r.copied ? "Copied your notes and switched folder." : "Switched folder.");
     setTimeout(() => location.reload(), 700);
   } catch (e){ toast(e.message || "Could not use that folder."); }
 }
 $("#pref-data-choose").onclick = () => chooseDataFolder();
-$("#pref-data-show").onclick = () => api("POST", "/api/data-folder", {action:"show"}).catch(() => toast("Could not open the folder."));
+$("#pref-data-show").onclick = () => api("POST", "api/data-folder", {action:"show"}).catch(() => toast("Could not open the folder."));
 $("#pref-data-default").onclick = async () => {
   if (!await confirmBox("Go back to the usual folder?", "Whetnotes will use its usual folder on this computer again. The folder you chose isn't changed or deleted.", "Go back")) return;
   switchDataFolder({action:"default"});
@@ -281,7 +281,7 @@ function openGitSetup(){
   dialog("#dlg-gitsetup", async () => {
     $("#gs-msg").textContent = ""; $("#gs-auth").hidden = true; $("#gs-token").value = ""; $("#gs-go").textContent = "Connect"; $("#gs-go").disabled = false; $("#gs-go").hidden = false;
     $("#gs-go").onclick = gitConnect; $("#gs-gh-step").hidden = true; $("#gs-tok-wrap").open = false; ghStop();
-    const info = await api("GET", "/api/git").catch(() => ({}));
+    const info = await api("GET", "api/git").catch(() => ({}));
     gitInfo = info;
     $("#gs-url").value = info.remote || "";
     const c = $("#gs-cloud"); c.hidden = !info.cloud;
@@ -308,11 +308,11 @@ async function gitConnect(){
   go.disabled = true; msg.textContent = signin ? "Signing in and connecting…" : "Connecting… (a sign-in window may open)";
   let r;
   try {
-    r = signin ? await api("POST", "/api/git-signin", {url, username:$("#gs-user").value.trim(), token:$("#gs-token").value.trim()})
-               : await api("POST", "/api/git-connect", {url});
+    r = signin ? await api("POST", "api/git-signin", {url, username:$("#gs-user").value.trim(), token:$("#gs-token").value.trim()})
+               : await api("POST", "api/git-connect", {url});
     for (let waited = 0; r.pending; waited++){          // it runs in the background: ask how it's going
       await new Promise(res => setTimeout(res, 1000));
-      const s = await api("POST", "/api/git-connect", {action:"status"});
+      const s = await api("POST", "api/git-connect", {action:"status"});
       if (!s.running && s.result){ r = s.result; break; }
       if (waited === 20) msg.textContent = "Still connecting… Git is fetching the repository. If a Keychain or sign-in window has opened, answer it.";
     }
@@ -344,15 +344,15 @@ async function ghStart(){
   const url = $("#gs-url").value.trim();
   state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
   $("#gs-gh-go").disabled = true; $("#gs-msg").textContent = "Asking GitHub for a code…";
-  let r; try { r = await api("POST", "/api/github-signin", {action:"start", url}); } catch (e){ r = {step:"error", message:e.message || "Could not start signing in."}; }
+  let r; try { r = await api("POST", "api/github-signin", {action:"start", url}); } catch (e){ r = {step:"error", message:e.message || "Could not start signing in."}; }
   $("#gs-gh-go").disabled = false;
   ghShow(r);
   if (r.step === "code"){ ghStop(); ghTimer = setInterval(ghPoll, 1500); }
 }
 async function ghPoll(){
-  if (!$("#dlg-gitsetup").open){ ghStop(); api("POST", "/api/github-signin", {action:"cancel"}).catch(() => {}); return; }
-  let r; try { r = await api("GET", "/api/github-signin"); } catch { return; }
-  if (r.step === "install" && Date.now() - ghLast > 5000){ ghLast = Date.now(); api("POST", "/api/github-signin", {action:"recheck"}).catch(() => {}); }
+  if (!$("#dlg-gitsetup").open){ ghStop(); api("POST", "api/github-signin", {action:"cancel"}).catch(() => {}); return; }
+  let r; try { r = await api("GET", "api/github-signin"); } catch { return; }
+  if (r.step === "install" && Date.now() - ghLast > 5000){ ghLast = Date.now(); api("POST", "api/github-signin", {action:"recheck"}).catch(() => {}); }
   ghShow(r);
 }
 function ghShow(r){
@@ -375,17 +375,17 @@ function ghShow(r){
 }
 $("#gs-gh-go").onclick = () => ghStart();
 $("#gs-gh-copy").onclick = () => navigator.clipboard.writeText($("#gs-gh-code").textContent).then(() => toast("Code copied."), () => toast("Couldn't copy: type the code instead."));
-$("#gs-gh-open").onclick = () => api("POST", "/api/github-signin", {action:"code"}).catch(() => {});
-$("#gs-gh-install").onclick = () => api("POST", "/api/github-signin", {action:"install"}).catch(() => {});
+$("#gs-gh-open").onclick = () => api("POST", "api/github-signin", {action:"code"}).catch(() => {});
+$("#gs-gh-install").onclick = () => api("POST", "api/github-signin", {action:"install"}).catch(() => {});
 for (const id of ["#gs-url", "#gs-user", "#gs-token"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#gs-go").click(); } });
 $("#pref-git-setup").onclick = () => openGitSetup();
 $("#pref-git-stop").onclick = async () => {
   if (!await confirmBox("Stop syncing?", "This computer stops sending and getting changes. Your notes stay here, and the online repository isn't changed. Versions are still saved on this computer.", "Stop syncing")) return;
-  try { const r = await api("POST", "/api/git-connect", {action:"disconnect"}); settings.gitPush = false; toast(r.message); gitStatus(r.info); } catch { toast("Could not stop syncing."); }
+  try { const r = await api("POST", "api/git-connect", {action:"disconnect"}); settings.gitPush = false; toast(r.message); gitStatus(r.info); } catch { toast("Could not stop syncing."); }
 };
 $("#pref-git-sync").onclick = async () => {
   const el = $("#pref-git-msg"); el.textContent = "Syncing…";
-  try { const r = await api("POST", "/api/git-commit", {push:true}); el.textContent = (r.ok === false ? "⚠ " : "✓ ") + gitText(r); gitStatus(); refresh(true); } catch { el.textContent = "⚠ Could not run Git."; }
+  try { const r = await api("POST", "api/git-commit", {push:true}); el.textContent = (r.ok === false ? "⚠ " : "✓ ") + gitText(r); gitStatus(); refresh(true); } catch { el.textContent = "⚠ Could not run Git."; }
 };
 $("#dlg-prefs").addEventListener("click", e => {
   const b = e.target.closest("[data-td]"); if (!b) return;
@@ -398,12 +398,12 @@ $("#dlg-prefs").addEventListener("click", e => {
 });
 $("#pref-git-now").onclick = async () => {
   const el = $("#pref-git-msg"); el.textContent = "Saving…";
-  try { const r = await api("POST", "/api/git-commit", {push:!!settings.gitPush}); el.textContent = (r.ok === false ? "⚠ " : "✓ ") + gitText(r); if (r.needAuth) $("#pref-git-setup").textContent = "Sign in…"; } catch { el.textContent = "⚠ Could not run Git."; }
+  try { const r = await api("POST", "api/git-commit", {push:!!settings.gitPush}); el.textContent = (r.ok === false ? "⚠ " : "✓ ") + gitText(r); if (r.needAuth) $("#pref-git-setup").textContent = "Sign in…"; } catch { el.textContent = "⚠ Could not run Git."; }
 };
 async function captureStatus(){
   const el = $("#pref-capture-msg"); if (!el) return;
   try {
-    const r = await api("GET", "/api/shell");
+    const r = await api("GET", "api/shell");
     el.textContent = !r.hotkey ? "" : !r.hotkey.key ? "Off." : r.hotkey.ok === false ? "⚠ Another program is already using that shortcut. Choose a different one." : r.hotkey.ok ? "✓ Ready." : "";
   } catch { el.textContent = ""; }
 }
@@ -411,7 +411,7 @@ $("#pref-test").onclick = async () => {
   const msg = $("#pref-test-msg");
   if (!shell.native && "Notification" in window && Notification.permission === "default") try { await Notification.requestPermission(); } catch {}
   try {
-    const r = await api("POST", "/api/notify-test", {});
+    const r = await api("POST", "api/notify-test", {});
     msg.textContent = r.native ? "Sent. It appears in the bottom-right corner of the screen." :
       ("Notification" in window && Notification.permission === "granted" ? "Sent." : "Sent. It shows inside this window, as Windows notifications are not allowed here.");
     if (!r.native) pollNotifications();

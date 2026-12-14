@@ -53,7 +53,7 @@ window.captureItem = function(c){
 };
 
 /* ================= templates and archive ================= */
-async function loadTemplates(){ try { state.templates = (await api("GET", "/api/files/templates")).files; } catch {} }
+async function loadTemplates(){ try { state.templates = (await api("GET", "api/files/templates")).files; } catch {} }
 function saveTemplate(L){
   dialog("#dlg-template", () => { $("#tpl-name").value = L.doc.title; $("#tpl-dates").checked = false; }, async v => {
     const name = oneLine($("#tpl-name").value); if (v !== "ok" || !name) return;
@@ -63,17 +63,17 @@ function saveTemplate(L){
       setChecked(e, false); e.skip = false; e.pin = false; e.extra = e.extra.filter(x => !/^last /.test(x));
       if (!$("#tpl-dates").checked) e.text = withDue(e.text, null);
     }
-    try { await api("POST", "/api/files/templates", {title:name, text:serialize(d), kind:"templates"}); await loadTemplates(); toast(`Saved the template “${name}”. Choose it under + New list.`); }
+    try { await api("POST", "api/files/templates", {title:name, text:serialize(d), kind:"templates"}); await loadTemplates(); toast(`Saved the template “${name}”. Choose it under + New list.`); }
     catch { toast("Could not save the template."); }
   });
 }
 async function loadArchive(){
-  try { state.archive = (await api("GET", "/api/files/archive")).files.map(f => ({...f, doc:parse(f.text, stem(f.file))})); } catch {}
+  try { state.archive = (await api("GET", "api/files/archive")).files.map(f => ({...f, doc:parse(f.text, stem(f.file))})); } catch {}
 }
 async function archiveList(L){
   await flush(L);
   try {
-    const r = await api("POST", "/api/archive", {file:L.file});
+    const r = await api("POST", "api/archive", {file:L.file});
     state.lists = state.lists.filter(l => l !== L);
     if (state.current === L.file) state.current = state.lists[0]?.file || null;
     await loadArchive(); render();
@@ -82,7 +82,7 @@ async function archiveList(L){
 }
 async function restoreArchived(file){
   try {
-    const r = await api("POST", "/api/unarchive", {file});
+    const r = await api("POST", "api/unarchive", {file});
     await loadArchive(); await refresh(true);
     setView("list", r.file); render(); toast("Restored.");
   } catch { toast("Could not restore the list."); }
@@ -211,13 +211,13 @@ function exportReview(){
 /* ================= pop-up windows (quick add, reminders) ================= */
 async function initPopup(){
   document.body.classList.add("popup", "popup-" + MODE);
-  $("#pop-close").onclick = () => MODE === "capture" ? api("POST", "/api/capture-hide", {}).catch(() => {}) : remindAct("close");
+  $("#pop-close").onclick = () => MODE === "capture" ? api("POST", "api/capture-hide", {}).catch(() => {}) : remindAct("close");
   addEventListener("keydown", e => { if (e.key === "Escape") $("#pop-close").click(); });
   if (MODE === "capture") initCapture(); else initRemind();
 }
 let capLists = [];
 async function capLoad(){
-  try { capLists = (await api("GET", "/api/lists")).lists.map(f => ({file:f.file, doc:parse(f.text, stem(f.file))})); } catch { capLists = []; }
+  try { capLists = (await api("GET", "api/lists")).lists.map(f => ({file:f.file, doc:parse(f.text, stem(f.file))})); } catch { capLists = []; }
   const keep = JSON.parse(localStorage.getItem("whetnotes-prefs") || localStorage.getItem("checklists-prefs") || "{}").captureList;
   $("#cap-list").innerHTML = capLists.slice().sort((a, b) => a.doc.title.localeCompare(b.doc.title)).map(l => `<option value="${esc(l.file)}"${l.file === keep ? " selected" : ""}>${esc(l.doc.title)}</option>`).join("");
   capPreview();
@@ -241,7 +241,7 @@ function initCapture(){
     e.preventDefault();
     const text = $("#cap-input").value; if (!text.trim()) return;
     try {
-      const r = await api("POST", "/api/capture", {text, file:$("#cap-list").value});
+      const r = await api("POST", "api/capture", {text, file:$("#cap-list").value});
       if (r.ok){ $("#cap-input").value = ""; capPreview(); }
       else $("#cap-preview").textContent = r.message || "Could not add it.";
     } catch { $("#cap-preview").textContent = "Whetnotes isn't responding."; }
@@ -252,12 +252,12 @@ window.popupReset = () => { if (MODE !== "capture") return; $("#cap-input").valu
 window.popupFocus = () => { const i = $("#cap-input"); if (i){ i.focus(); i.select(); } };
 let remindId = null;
 async function remindAct(action){
-  try { await api("POST", "/api/remind-action", {id:remindId, action}); } catch {}
+  try { await api("POST", "api/remind-action", {id:remindId, action}); } catch {}
 }
 async function initRemind(){
   remindId = new URLSearchParams(location.search).get("id");
   let r = null;
-  try { r = await api("GET", "/api/reminder?id=" + encodeURIComponent(remindId)); } catch {}
+  try { r = await api("GET", "api/reminder?id=" + encodeURIComponent(remindId)); } catch {}
   if (!r){ $("#pop-title").textContent = "Reminder"; $("#pop-body").innerHTML = `<p class="rem-text">This reminder has gone.</p>`; return; }
   $("#pop-title").textContent = `${r.title}${r.at ? " · " + r.at : ""}`;
   $("#pop-body").innerHTML = `<p class="rem-text">${fmt(r.text)}</p><p class="rem-list">${esc(r.list)}</p>
@@ -285,7 +285,7 @@ function editNoteTitle(){
       await flushNote(N);
       const oldFile = N.file;
       try {
-        const r = await api("POST", "/api/rename", {kind:"notes", file:N.file, title:t});
+        const r = await api("POST", "api/rename", {kind:"notes", file:N.file, title:t});
         if (state.note === N.file) state.note = prefs.note = r.file;
         N.file = r.file; N.mtime = r.mtime; savePrefs();
         if (r.file !== oldFile){ moveNotePrefs(oldFile, r.file); if (!oldFile.endsWith(".canvas")){ updateLinks(stem(oldFile), stem(r.file)); cvRelink(oldFile, r.file); } }
@@ -318,7 +318,7 @@ function noteMenu(anchor, extra = []){
     {label:"Word goal…", run:() => setWordGoal(N)},
     {label:"Review this note's flashcards", run:() => reviewCards(N.file)},
     {label:"Print or save as PDF…", run:() => printNote(N)},
-    {label:"Edit note templates (opens the folder)", run:() => api("POST", "/api/open-folder", {kind:"note-templates"}).catch(() => toast("Could not open the folder."))},
+    {label:"Edit note templates (opens the folder)", run:() => api("POST", "api/open-folder", {kind:"note-templates"}).catch(() => toast("Could not open the folder."))},
     {label:"Make a checklist from this note", run:async () => {
       const text = /^#\s/m.test(N.text) ? N.text : `# ${stem(N.file)}\n\n${N.text}`;
       await flushNote(N);
@@ -327,12 +327,12 @@ function noteMenu(anchor, extra = []){
     }},
     {label:"Export as .md", run:() => download(stem(N.file) + ".md", N.text)},
     {label:"Export all notes (.zip)", run:() => exportZip("notes")},
-    {label:"Show in folder", run:() => api("POST", "/api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))},
+    {label:"Show in folder", run:() => api("POST", "api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))},
     "-",
     {label:"Delete note…", run:async () => {
       if (!await confirmBox("Delete this note?", `“${stem(N.file)}” goes to notes\\_bin, so it can be got back from File Explorer.`, "Delete")) return;
       await flushNote(N);
-      try { await api("POST", "/api/delete", {kind:"notes", file:N.file}); } catch { toast("Could not delete the note."); return; }
+      try { await api("POST", "api/delete", {kind:"notes", file:N.file}); } catch { toast("Could not delete the note."); return; }
       state.notes = state.notes.filter(n => n !== N); state.note = null; render();
     }},
   ]);
@@ -341,7 +341,7 @@ function noteMenu(anchor, extra = []){
 /* ================= reminders shown by the page (when there is no tray icon) ================= */
 async function pollNotifications(){
   let r;
-  try { r = await api("GET", "/api/notifications"); } catch { return; }
+  try { r = await api("GET", "api/notifications"); } catch { return; }
   for (const n of r.notifications || []){
     if ("Notification" in window && Notification.permission === "granted"){ try { new Notification(n.title, {body:n.message}); continue; } catch {} }
     toast(`${n.title} – ${n.message.split("\n")[0]}`);
@@ -477,7 +477,7 @@ function editTitle(){
 async function renameFile(L, title){
   await flush(L);
   try {
-    const r = await api("POST", "/api/rename", {file:L.file, title});
+    const r = await api("POST", "api/rename", {file:L.file, title});
     if (r.file !== L.file){
       for (const p of [prefs.collapsed, prefs.hide]) if (L.file in p){ p[r.file] = p[L.file]; delete p[L.file]; }
       if (state.current === L.file) state.current = r.file;
@@ -664,6 +664,7 @@ function itemMenu(anchor, L, id){
     {label:dueOf(e.text) ? "Change due date or time…" : "Add due date or time…", run:() => openDate(L, id)},
     {label:e.note.length ? "Edit note" : "Add note", run:() => startNote(L, id)},
     {label:e.pin ? "Unpin from Today" : "Pin to Today", run:() => mutate(() => e.pin = !e.pin, L)},
+    ...(inList ? [canMove(L, id, -1) && {label:"Move up", run:() => moveItemBy(L, id, -1)}, canMove(L, id, 1) && {label:"Move down", run:() => moveItemBy(L, id, 1)}].filter(Boolean) : []),
     ...(e.checked || e.skip ? [] : ["-", {label:"Snooze"},
       {label:"Snooze 1 hour", run:() => snooze(L, id, "1h")},
       {label:"Snooze to tomorrow", run:() => snooze(L, id, "tomorrow")},
@@ -675,6 +676,28 @@ function itemMenu(anchor, L, id){
     "-",
     {label:"Delete item", danger:true, run:() => deleteItem(id, L)},
   ]);
+}
+
+/* Move an item (with the items under it) past the next or previous item at the same level: for touch screens, where
+   dragging is awkward, and for the keyboard. */
+function moveTarget(ents, i, dir){
+  const base = ents[i].indent, end = blockEnd(ents, i);
+  if (dir < 0){
+    let j = i - 1;
+    while (j >= 0 && ents[j].type === "item" && ents[j].indent > base) j--;
+    return j >= 0 && ents[j].type === "item" && ents[j].indent === base ? j : -1;
+  }
+  return end < ents.length && ents[end].type === "item" && ents[end].indent === base ? end : -1;
+}
+function canMove(L, id, dir){ const f = findEntry(L.doc, id); return !!f && moveTarget(f.s.entries, f.i, dir) >= 0; }
+function moveItemBy(L, id, dir){
+  mutate(doc => {
+    const f = findEntry(doc, id); if (!f) return;
+    const ents = f.s.entries, i = f.i, j = moveTarget(ents, i, dir); if (j < 0) return;
+    const block = ents.splice(i, blockEnd(ents, i) - i);
+    if (dir < 0) ents.splice(j, 0, ...block);
+    else ents.splice(blockEnd(ents, j - block.length), 0, ...block);     // the next item now starts block.length earlier
+  }, L);
 }
 
 async function pickFile(title, files, ok){
@@ -751,7 +774,7 @@ function moreMenu(anchor){
     {label:"Delete checklist", danger:true, run:async () => {
       if (!await confirmBox("Delete this checklist?", `“${L.doc.title}” will be moved to the _bin folder inside the checklists folder. Move it back out to restore it.`, "Delete")) return;
       await flush(L);
-      try { await api("POST", "/api/delete", {file:L.file}); } catch (e){ toast("Could not delete: " + e.message); return; }
+      try { await api("POST", "api/delete", {file:L.file}); } catch (e){ toast("Could not delete: " + e.message); return; }
       state.lists = state.lists.filter(l => l !== L); state.current = state.lists[0]?.file || null; render(); toast("Moved to the bin.");
     }},
   ]);
@@ -882,12 +905,12 @@ function contextItems(t, e){
   if (img){
     const name = decodeURIComponent(img.getAttribute("src").split("/").pop());
     return [{label:"Copy ![[" + name + "]]", run:() => navigator.clipboard.writeText(`![[${name}]]`).then(() => toast("Copied."))},
-      {label:"Show in the notes folder (attachments)", run:() => api("POST", "/api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))}];
+      {label:"Show in the notes folder (attachments)", run:() => api("POST", "api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))}];
   }
   const fc = t.closest(".file-card[data-file]");
   if (fc){
     const n = fc.dataset.file;
-    return [/\.pdf$/i.test(n) && {label:"Read beside the note", run:() => pdfOpen(n)}, {label:"Open in its own app", run:() => api("POST", "/api/open-attachment", {name:n}).catch(() => toast("Could not open it."))},
+    return [/\.pdf$/i.test(n) && {label:"Read beside the note", run:() => pdfOpen(n)}, {label:"Open in its own app", run:() => api("POST", "api/open-attachment", {name:n}).catch(() => toast("Could not open it."))},
       {label:"Show in folder", run:() => revealAttachment(n)}, {label:`Copy ![[${n}]]`, run:() => navigator.clipboard.writeText(`![[${n}]]`).then(() => toast("Copied."))}];
   }
   const code = t.closest(".code-wrap");
@@ -1056,7 +1079,7 @@ function buildPrint(L, o){
   $("#print-area").innerHTML = h + "</div>";
 }
 function openPrint(){
-  if (inMacApp() && cur()){ api("POST", "/api/open-browser", {path:"/?print=list&file=" + encodeURIComponent(cur().file)}).then(() => toast("Opened in your browser to print."), () => toast("Could not open the browser.")); return; }
+  if (inMacApp() && cur()){ api("POST", "api/open-browser", {path:"/?print=list&file=" + encodeURIComponent(cur().file)}).then(() => toast("Opened in your browser to print."), () => toast("Could not open the browser.")); return; }
   const L = cur();
   dialog("#dlg-print", null, v => {
     if (v !== "ok") return;
@@ -1077,13 +1100,13 @@ async function exportZip(what, folder = ""){
   await Promise.all([...state.notes.map(flushNote), ...(state.canvases || []).map(flushNote), ...state.lists.map(flush)]);
   toast("Making the zip…");
   try {
-    const r = await api("POST", "/api/export", {what, folder});
+    const r = await api("POST", "api/export", {what, folder});
     toast(`Saved “${r.name}” in your Downloads folder (${r.count} file${r.count === 1 ? "" : "s"}${what === "lists" ? "" : ", plus the pictures and files they use"}).`);
   } catch (e){ toast("Could not export: " + e.message); }
 }
 /* Files are saved by the app itself, so they land in Downloads in every window (the Mac app can't take browser downloads). */
 async function download(name, text, type = "text/markdown;charset=utf-8"){
-  try { const r = await api("POST", "/api/download", {name, text, reveal:false}); toast(`Saved “${r.name}” in your Downloads folder.`); return; } catch {}
+  try { const r = await api("POST", "api/download", {name, text, reveal:false}); toast(`Saved “${r.name}” in your Downloads folder.`); return; } catch {}
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type}));
   a.download = name; document.body.append(a); a.click();
@@ -1092,7 +1115,7 @@ async function download(name, text, type = "text/markdown;charset=utf-8"){
 }
 
 async function createList(title, text, folder = ""){
-  const r = await api("POST", "/api/lists", {title, text, folder});
+  const r = await api("POST", "api/lists", {title, text, folder});
   state.lists.push(load({file:r.file, mtime:r.mtime, text}));
   setView("list", r.file);
   render();
@@ -1169,7 +1192,7 @@ function openImport(){
   });
 }
 
-async function openFolder(){ try { await api("POST", "/api/open-folder", {}); } catch { toast("Could not open the folder."); } }
+async function openFolder(){ try { await api("POST", "api/open-folder", {}); } catch { toast("Could not open the folder."); } }
 
 let toastTimer;
 function toast(msg, act, fn){

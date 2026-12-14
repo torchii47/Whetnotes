@@ -134,6 +134,7 @@ class Shell:
         self.window.events.closing += self.on_closing
         self.window.events.maximized += lambda *a: self.changed(maximized=True)
         self.window.events.restored += lambda *a: self.changed(maximized=False)
+        self.window.events.shown += lambda *a: threading.Timer(0.2, self.rescue).start()
         self.tray = None
 
     # state shared with the page
@@ -163,6 +164,7 @@ class Shell:
     def show(self):
         self.window.show()
         self.window.restore() if not self.maximized else None
+        self.rescue()
 
     def close_button(self):
         if prefs.read_settings().get("closeToTray", True) and self.tray:
@@ -223,6 +225,64 @@ class Shell:
         self.window.resize(int(geom["w"]), int(geom["h"]))
         self.window.move(int(geom["x"]), int(geom["y"]))
 
+    def rescue(self, here=False):
+        """Bring the window back if its top strip isn't on any screen (a monitor or projector it was
+        last on has gone). here=True always centres it on the screen the mouse is on."""
+        h = self._hwnd()
+        if not h:
+            return False
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.windll.user32
+
+            class MONITORINFO(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                            ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+            u.MonitorFromRect.restype = u.MonitorFromPoint.restype = ctypes.c_void_p
+            u.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD]
+            u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+            if u.IsIconic(h):
+                u.ShowWindow(h, 9)                                       # SW_RESTORE
+            r = wintypes.RECT()
+            if not u.GetWindowRect(h, ctypes.byref(r)):
+                return False
+            if here:
+                pt = wintypes.POINT()
+                u.GetCursorPos(ctypes.byref(pt))
+                mon = u.MonitorFromPoint(pt, 2)                          # MONITOR_DEFAULTTONEAREST
+            else:
+                mon = u.MonitorFromRect(ctypes.byref(r), 2)
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if not mon or not u.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                return False
+            wa = mi.rcWork
+            if not here:
+                # the top 40px is where the window is dragged from: at least 100px of it must be reachable
+                vis_w = min(r.right, wa.right) - max(r.left, wa.left)
+                top_ok = wa.top <= r.top <= wa.bottom - 40
+                if top_ok and vis_w >= min(100, r.right - r.left):
+                    return False
+            if self.maximized and not here:
+                return False
+            ww, wh = wa.right - wa.left, wa.bottom - wa.top
+            cw, ch = min(r.right - r.left, ww), min(r.bottom - r.top, wh)
+            x, y = wa.left + (ww - cw) // 2, wa.top + (wh - ch) // 2
+            u.SetWindowPos(h, 0, x, y, cw, ch, 0x0004)                   # SWP_NOZORDER
+            return True
+        except Exception:
+            return False
+
+    def bring_here(self):
+        self.show()
+        if self.maximized:
+            self.window.restore()
+            self.maximized = False
+            self.changed()
+        self.rescue(here=True)
+
     def set_mini(self, on):
         """Mini on/off. Quick repeated clicks are queued: the window always ends in the last state asked for."""
         self.want_mini = bool(on)
@@ -245,6 +305,7 @@ class Shell:
             w.resize(mw, mh)
             w.move(self.full_geom["x"] + self.full_geom["w"] - mw - 40, self.full_geom["y"] + 70)
         w.on_top = bool(prefs.read_settings().get("miniOnTop", True))
+        self.rescue()
         self.mini = True
 
     def _leave_mini(self):
@@ -253,6 +314,7 @@ class Shell:
         prefs.write_settings(s)
         self.window.on_top = False
         self.set_geom(self.full_geom or {"x": 100, "y": 60, "w": 1400, "h": 950})
+        self.rescue()
         self.mini = False
 
     # ---- pop-up windows: reminders and the quick-add box
@@ -367,6 +429,7 @@ class Shell:
             pystray.MenuItem("Mini note", lambda *a: self.show_mini()),
             pystray.MenuItem("Quick add…", lambda *a: self.open_capture()),
             pystray.MenuItem("Weekly review", lambda *a: self.show_view("review")),
+            pystray.MenuItem("Bring window here", lambda *a: self.bring_here()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda *a: self.quit()),
         )

@@ -32,3 +32,4 @@ update_from_working_copy.py
 # Test tools (npm install, in tests/js)
 tests/js/node_modules/
 tests/js/package-lock.json
+_site/

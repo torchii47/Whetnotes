@@ -80,7 +80,7 @@ async function newFolder(parent = ""){
   const v = await ask({title:"New folder", text:"", textLabel:"Folder name", folder:parent, folderLabel:"Inside", ok:"Make the folder"});
   if (!v?.text) return;
   try {
-    const r = await api("POST", "/api/note-folder", {action:"create", folder:v.folder, name:v.text});
+    const r = await api("POST", "api/note-folder", {action:"create", folder:v.folder, name:v.text});
     state.noteFolders = [...new Set([...(state.noteFolders || []), r.folder])];
     prefs.closedFolders = (prefs.closedFolders || []).filter(f => f !== v.folder); savePrefs();
     delete $("#sheet").dataset.key; render();
@@ -91,7 +91,7 @@ async function moveNote(file, folder){
   if (lp.open) lpClose(false);
   await flushNote(N);
   try {
-    const r = await api("POST", "/api/note-move", {file:N.file, folder});
+    const r = await api("POST", "api/note-move", {file:N.file, folder});
     const old = N.file; N.file = r.file; N.mtime = r.mtime;
     moveNotePrefs(old, r.file); if (old.endsWith(".md")) cvRelink(old, r.file);
     if (state.note === old){ state.note = prefs.note = r.file; savePrefs(); }
@@ -112,7 +112,7 @@ function folderMenu(anchor, path){
       if (lp.open) lpClose(false);
       await Promise.all(inside.map(flushNote));
       try {
-        const r = await api("POST", "/api/note-folder", {action:"rename", folder:path, name:v.text});
+        const r = await api("POST", "api/note-folder", {action:"rename", folder:path, name:v.text});
         for (const n of inside){
           const old = n.file; n.file = r.folder + old.slice(path.length); moveNotePrefs(old, n.file); if (old.endsWith(".md")) cvRelink(old, n.file);
           if (state.note === old){ state.note = prefs.note = n.file; }
@@ -125,7 +125,7 @@ function folderMenu(anchor, path){
     {label:"Delete folder…", danger:true, run:async () => {
       if (!await confirmBox(`Delete the folder “${name}”?`, "Only an empty folder can be deleted. Move its notes out first.", "Delete")) return;
       try {
-        await api("POST", "/api/note-folder", {action:"delete", folder:path});
+        await api("POST", "api/note-folder", {action:"delete", folder:path});
         state.noteFolders = (state.noteFolders || []).filter(f => f !== path && !f.startsWith(path + "/"));
         delete $("#sheet").dataset.key; render();
       } catch (e){ toast(e.status === 409 ? e.message : "Could not delete the folder."); }
@@ -331,7 +331,7 @@ async function setWordGoal(N){
 
 /* ================= notes: templates ================= */
 async function loadNoteTemplates(){
-  try { state.noteTemplates = (await api("GET", "/api/note-templates")).templates; } catch { state.noteTemplates ||= []; }
+  try { state.noteTemplates = (await api("GET", "api/note-templates")).templates; } catch { state.noteTemplates ||= []; }
   return state.noteTemplates;
 }
 function fillTemplate(text, title){
@@ -372,7 +372,7 @@ async function loadBib(force){
   if (!force && Date.now() - bibLoaded < 30000) return;
   bibLoaded = Date.now();
   try {
-    const r = await api("GET", "/api/bib"); const before = JSON.stringify(state.bib || {});
+    const r = await api("GET", "api/bib"); const before = JSON.stringify(state.bib || {});
     state.bib = Object.fromEntries(r.entries.map(e => [e.key, e])); state.bibFiles = r.files; state.bibSources = r.sources || [];
     if (JSON.stringify(state.bib) !== before && state.view === "notes" && !lp.open && !document.activeElement?.matches?.("textarea")){ delete $("#sheet").dataset.key; render(); }
   } catch {}
@@ -395,8 +395,8 @@ async function zoteroPick(ta = $("#note-text"), at){
   toast("Zotero's picker is open: choose your sources there, then press Enter.");
   let r;
   try {
-    r = await api("POST", "/api/zotero", {action:"pick"});
-    while (r.running){ await new Promise(res => setTimeout(res, 500)); r = await api("POST", "/api/zotero", {action:"status"}); }
+    r = await api("POST", "api/zotero", {action:"pick"});
+    while (r.running){ await new Promise(res => setTimeout(res, 500)); r = await api("POST", "api/zotero", {action:"status"}); }
   } catch { toast("Couldn't reach Zotero."); return; }
   const res = r.result || {};
   if (!res.ok){ toast(res.message || "Couldn't reach Zotero."); return; }
@@ -465,11 +465,11 @@ function cardsIn(N){
 const allCards = () => state.notes.flatMap(cardsOf);
 async function loadCards(){
   if (state.cardData) return state.cardData;
-  try { state.cardData = (await api("GET", "/api/flashcards")).cards || {}; } catch { state.cardData = {}; }
+  try { state.cardData = (await api("GET", "api/flashcards")).cards || {}; } catch { state.cardData = {}; }
   return state.cardData;
 }
 let cardSaveTimer;
-function saveCards(){ clearTimeout(cardSaveTimer); cardSaveTimer = setTimeout(() => api("PUT", "/api/flashcards", {cards:state.cardData}).catch(() => toast("Could not save flashcard progress.")), 400); }
+function saveCards(){ clearTimeout(cardSaveTimer); cardSaveTimer = setTimeout(() => api("PUT", "api/flashcards", {cards:state.cardData}).catch(() => toast("Could not save flashcard progress.")), 400); }
 const cardDue = c => { const d = state.cardData?.[c.id]; return !d || d.due <= todayIso(); };
 function schedule(d, grade){                      // FSRS (js/fsrs.js): how long until this card is due again
   const keep = [.8, .85, .9, .95].includes(+settings.cardRetention) ? +settings.cardRetention : .9;
@@ -536,7 +536,7 @@ function importAnki(){
     toast("Importing " + f.name + "…");
     let r;
     try {
-      const res = await fetch("/api/anki-import?name=" + encodeURIComponent(f.name), {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:f});
+      const res = await fetch("api/anki-import?name=" + encodeURIComponent(f.name), {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:f});
       r = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(r.error || "Couldn't import that file.");
     } catch (e){ toast(e.message || "Couldn't import that file."); return; }
@@ -585,16 +585,16 @@ function showRun(key, r){
 }
 async function runCode(wrap){
   const key = wrap.dataset.runKey, job = runJobs.get(key);
-  if (job && !job.done){ api("POST", "/api/run", {action:"stop", id:job.id}).catch(() => {}); return; }
+  if (job && !job.done){ api("POST", "api/run", {action:"stop", id:job.id}).catch(() => {}); return; }
   const code = wrap.querySelector("code")?.textContent || "";
   let r;
-  try { r = await api("POST", "/api/run", {action:"start", lang:wrap.dataset.runLang, code}); }
+  try { r = await api("POST", "api/run", {action:"start", lang:wrap.dataset.runLang, code}); }
   catch (e){ toast(e.message || "Couldn't run it."); return; }
   const me = {id:r.id, done:false}; runJobs.set(key, me);
   showRun(key, r);
   while (!r.done){
     await new Promise(res => setTimeout(res, 250));
-    try { r = await api("POST", "/api/run", {action:"poll", id:me.id}); } catch { break; }
+    try { r = await api("POST", "api/run", {action:"poll", id:me.id}); } catch { break; }
     showRun(key, r);
   }
   me.done = true; showRun(key, {...r, done:true});
@@ -642,7 +642,7 @@ async function openHistory(N){
     const li = e.target.closest("[data-v]"); if (!li) return;
     sel = li.dataset.v; ul.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-selected", x === li));
     body.innerHTML = "<p>Loading…</p>";
-    try { text = (await api("GET", `/api/note-version?file=${encodeURIComponent(N.file)}&v=${encodeURIComponent(sel)}`)).text; } catch { body.innerHTML = "<p>Could not load that version.</p>"; return; }
+    try { text = (await api("GET", `api/note-version?file=${encodeURIComponent(N.file)}&v=${encodeURIComponent(sel)}`)).text; } catch { body.innerHTML = "<p>Could not load that version.</p>"; return; }
     show();
   };
   $("#hist-diff").onclick = () => { whole = false; show(); };
@@ -650,14 +650,14 @@ async function openHistory(N){
   restore.onclick = async () => {
     if (!sel || !await confirmBox("Restore this version?", "The note goes back to this version. What it says now is kept in the history first, so you can undo this.", "Restore")) return;
     try {
-      const r = await api("POST", "/api/note-restore", {file:N.file, version:sel});
+      const r = await api("POST", "api/note-restore", {file:N.file, version:sel});
       N.text = r.text; N.mtime = r.mtime; $("#dlg-history").close();
       if (lp.open) lpClose(false);
       delete $("#sheet").dataset.key; render(); toast("Restored. The version it replaced is in the history.");
     } catch { toast("Could not restore that version."); }
   };
   dialog("#dlg-history", () => { $("#hist-title").textContent = `Version history: ${stem(N.file)}`; ul.innerHTML = "<li>Loading…</li>"; body.innerHTML = ""; restore.disabled = true; }, () => {});
-  try { list = (await api("GET", "/api/note-history?file=" + encodeURIComponent(N.file))).versions; } catch { list = []; }
+  try { list = (await api("GET", "api/note-history?file=" + encodeURIComponent(N.file))).versions; } catch { list = []; }
   ul.innerHTML = list.map(v => `<li role="option" tabindex="0" data-v="${esc(v.id)}" aria-selected="false"><b>${esc(v.when.length > 10 ? longDate(v.when.slice(0, 10)) + " " + v.when.slice(11) : longDate(v.when))}</b><small>${esc(v.source)}</small></li>`).join("") || "<li>None yet.</li>";
   ul.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.v){ e.preventDefault(); e.target.click(); } };
   show();
@@ -665,7 +665,7 @@ async function openHistory(N){
 
 /* ================= notes: print or save as PDF ================= */
 async function printNote(N){
-  if (inMacApp()){ api("POST", "/api/open-browser", {path:"/?print=note&file=" + encodeURIComponent(N.file)}).then(() => toast("Opened in your browser to print."), () => toast("Could not open the browser.")); return; }
+  if (inMacApp()){ api("POST", "api/open-browser", {path:"/?print=note&file=" + encodeURIComponent(N.file)}).then(() => toast("Opened in your browser to print."), () => toast("Could not open the browser.")); return; }
   await loadLibs();
   $("#print-area").innerHTML = `<article class="note-print"><h1>${esc(stem(N.file))}</h1><div class="note-read">${mdHTML(N.text)}</div></article>`;
   await Promise.all([...$("#print-area").querySelectorAll("img")].map(i => i.decode().catch(() => {})));

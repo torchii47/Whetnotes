@@ -1,0 +1,8 @@
+/* The web version only (web/build.py links it into app/index.html). The phone layout is in css/whetnotes.css,
+   as the desktop app uses it too when its window is narrow. */
+.web .desktop-only{display:none!important}
+#web-wait{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:24px;text-align:center;
+  background:#ddd5c6;color:#282420;font:600 18px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#web-wait.bad{font-weight:400}
+#web-wait.bad b{display:block;font-size:20px;margin-bottom:6px}
+#web-browser .row{flex-wrap:wrap}

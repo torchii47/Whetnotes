@@ -8,7 +8,7 @@ const curNote = () => noteByFile(state.note);
 const noteFocused = N => ["note-text", "lp-edit"].includes(document.activeElement?.id) && state.note === N.file;
 async function refreshNotes(){
   let data;
-  try { data = await api("GET", "/api/notes"); } catch { return false; }
+  try { data = await api("GET", "api/notes"); } catch { return false; }
   state.notesFolder = data.folder; state.noteFolders = data.folders || [];
   let changed = false;
   const seen = new Set();
@@ -38,11 +38,11 @@ function saveNote(N){
   const text = N.text;
   N.saving = (async () => {
     try {
-      const r = await api("PUT", "/api/notes/" + encodeURIComponent(N.file), {text, mtime:N.mtime});
+      const r = await api("PUT", "api/notes/" + encodeURIComponent(N.file), {text, mtime:N.mtime});
       N.mtime = r.mtime; setStatus("Saved");
     } catch (e){
       if (e.status === 409){
-        try { await api("POST", "/api/notes", {title:stem(N.file) + " (your copy)", text, folder:noteFolder(N.file), ext:N.file.endsWith(".canvas") ? "canvas" : undefined}); } catch {}
+        try { await api("POST", "api/notes", {title:stem(N.file) + " (your copy)", text, folder:noteFolder(N.file), ext:N.file.endsWith(".canvas") ? "canvas" : undefined}); } catch {}
         toast("This note was changed in another program. Your version was kept as a copy beside it.");
         document.activeElement?.blur(); N.mtime = null; N.again = false;
         setTimeout(() => refresh(true), 0);
@@ -145,8 +145,8 @@ function loadLibs(){
   if (libsLoading) return libsLoading;
   const add = (tag, attrs) => new Promise(res => { const el = document.createElement(tag); Object.assign(el, attrs); el.onload = () => res(true); el.onerror = () => res(false); document.head.append(el); });
   libsLoading = (async () => {
-    await Promise.all([add("link", {rel:"stylesheet", href:"/vendor/katex/katex.min.css"}), add("script", {src:"/vendor/katex/katex.min.js"}), add("script", {src:"/vendor/highlight/highlight.min.js"})]);
-    if (window.hljs) await Promise.all(["lisp", "scheme", "haskell", "latex", "matlab", "clojure"].map(l => add("script", {src:`/vendor/highlight/${l}.min.js`})));
+    await Promise.all([add("link", {rel:"stylesheet", href:"vendor/katex/katex.min.css"}), add("script", {src:"vendor/katex/katex.min.js"}), add("script", {src:"vendor/highlight/highlight.min.js"})]);
+    if (window.hljs) await Promise.all(["lisp", "scheme", "haskell", "latex", "matlab", "clojure"].map(l => add("script", {src:`vendor/highlight/${l}.min.js`})));
   })();
   libsLoading.then(() => {
     if (state.view !== "notes" || document.body.classList.contains("mini")) return;
@@ -166,9 +166,9 @@ const CALLOUT_KIND = {note:"blue", info:"blue", todo:"blue", tip:"green", hint:"
   danger:"pink", error:"pink", bug:"pink", example:"lilac", abstract:"lilac", summary:"lilac", tldr:"lilac", quote:"grey", cite:"grey"};
 const ATTACH_EXT = /\.(pdf|docx?|pptx?|xlsx?|od[tps]|rtf|pages|key|numbers|zip|txt|csv|py|mp3|m4a|wav|webm|ogg|oga|mp4|mov)$/i;
 const isAttachment = name => ATTACH_EXT.test(String(name || "").split("#")[0].split("|")[0].trim());
-const attUrl = name => "/attachments/" + encodeURIComponent(name);
+const attUrl = name => "attachments/" + encodeURIComponent(name);
 async function uploadFile(f, name){
-  const r = await fetch("/api/upload?name=" + encodeURIComponent(name || f.name), {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:f});
+  const r = await fetch("api/upload?name=" + encodeURIComponent(name || f.name), {method:"POST", headers:{"Content-Type":"application/octet-stream"}, body:f});
   const data = await r.json().catch(() => ({}));
   if (!r.ok){ const err = new Error(data.error || r.statusText); err.status = r.status; throw err; }
   return data.file;
@@ -188,9 +188,9 @@ async function openAttachment(name, head){
   name = String(name).split("/").pop();
   const page = (String(head || "").match(/page=(\d+)/) || [])[1];
   if (/\.pdf$/i.test(name)) return pdfOpen(name, page);
-  try { await api("POST", "/api/open-attachment", {name}); } catch { toast(`Could not open “${name}”. Is it still in notes/attachments?`); }
+  try { await api("POST", "api/open-attachment", {name}); } catch { toast(`Could not open “${name}”. Is it still in notes/attachments?`); }
 }
-function revealAttachment(name){ api("POST", "/api/reveal-attachment", {name}).catch(() => toast("Could not show the file.")); }
+function revealAttachment(name){ api("POST", "api/reveal-attachment", {name}).catch(() => toast("Could not show the file.")); }
 /* The PDF reader: a pane on the right, beside whatever note is open. */
 function pdfOpen(name, page){
   const pane = $("#pdf-pane"); if (!pane) return;
@@ -233,7 +233,7 @@ function tex(src, display){
 }
 function imgTag(file, size){
   const w = parseInt(size, 10);
-  return `<img class="md-img" src="/attachments/${encodeURIComponent(file)}" alt="${esc(file.replace(IMG_EXT, ""))}" loading="lazy"${w > 0 ? ` style="width:${Math.min(w, 2000)}px"` : ""}>`;
+  return `<img class="md-img" src="attachments/${encodeURIComponent(file)}" alt="${esc(file.replace(IMG_EXT, ""))}" loading="lazy"${w > 0 ? ` style="width:${Math.min(w, 2000)}px"` : ""}>`;
 }
 function mdInline(text){
   const keep = [];
@@ -692,7 +692,7 @@ function showHover(wl){
   pop.style.top = (r.bottom + h + 10 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
 }
 async function createNote(name, text = "", folder = ""){
-  const r = await api("POST", "/api/notes", {title:name, text, folder});
+  const r = await api("POST", "api/notes", {title:name, text, folder});
   state.notes.push({file:r.file, mtime:r.mtime, text, timer:null, saving:null, again:false});
   if (folder && !(state.noteFolders || []).includes(folder)) state.noteFolders = [...(state.noteFolders || []), folder];
   if (lp.open) lpClose(false);

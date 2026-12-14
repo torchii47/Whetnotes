@@ -81,8 +81,8 @@ const ACTIONS = [
 const actionKey = a => prefs.keys && a.id in prefs.keys ? prefs.keys[a.id] : a.key;
 const keyLabel = k => k ? k.split("+").map(p => p === "Mod" ? MOD : p === "Alt" && IS_MAC ? "Option" : p).join("+") : "";
 function openGuide(){
-  if (window.pywebview) api("POST", "/api/open-browser", {path:"/guide"}).then(() => toast("Opened the guide in your browser."), () => toast("Could not open the browser."));
-  else window.open("/guide", "_blank");
+  if (window.pywebview) api("POST", "api/open-browser", {path:"guide"}).then(() => toast("Opened the guide in your browser."), () => toast("Could not open the browser."));
+  else window.open("guide", "_blank");
 }
 function comboOf(e){
   let k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key.length === 1 ? e.key.toUpperCase() : e.key;
@@ -154,7 +154,7 @@ function openKeys(){
 }
 async function syncNow(){
   toast("Syncing…");
-  try { const r = await api("POST", "/api/git-commit", {push:true}); toast(r.ok === false ? "Sync: " + r.message : r.message || "Done."); refresh(true); }
+  try { const r = await api("POST", "api/git-commit", {push:true}); toast(r.ok === false ? "Sync: " + r.message : r.message || "Done."); refresh(true); }
   catch { toast("Could not sync."); }
 }
 function pickAttachment(){

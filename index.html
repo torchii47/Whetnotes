@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whetnotes</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23282420%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M2.6 15.6L10 11.6l2.4 4.5L5 20.1z%22 fill=%22%235c687a%22/%3E%3Cpath d=%22M10 11.6l7.5-3.9 2.4 4.5-7.5 3.9z%22 fill=%22%23bec8d4%22/%3E%3Cpath d=%22M15.6 6.2l-.7-2.4M18.3 5.6l1.2-2.2M20.4 7.6l2.2-.9%22 stroke=%22%23e8a820%22 stroke-width=%221.8%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/css/whetnotes.css">
+<link rel="stylesheet" href="css/whetnotes.css">
 </head>
 <body>
 <header id="topbar" class="pywebview-drag-region">
+  <button class="wb" id="wb-menu" title="Lists and views" aria-label="Lists and views" aria-expanded="false" aria-controls="side"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 15.6L17.5 7.7l2.4 4.5L5 20.1z"/><path d="M10 11.6l2.4 4.5" /><path d="M2.6 15.6L10 11.6l2.4 4.5L5 20.1z" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M15.6 6.2l-.7-2.4M18.3 5.6l1.2-2.2M20.4 7.6l2.2-.9" stroke-width="1.7"/></svg>Whetnotes</div>
   <div class="grow"></div>
   <button class="wb" id="wb-prefs" title="Preferences" aria-label="Preferences"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4-1.7 3-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 3 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -242,7 +243,7 @@
   <label><input type="checkbox" id="pref-hand"> Write items in handwriting</label>
   <fieldset><legend>Mini note</legend>
     <div class="seg" id="pref-note"></div>
-    <div class="col" style="margin-top:10px"><label><input type="checkbox" id="pref-ontop"> Keep the mini note on top of other windows</label></div>
+    <div class="col desktop-only" style="margin-top:10px"><label><input type="checkbox" id="pref-ontop"> Keep the mini note on top of other windows</label></div>
   </fieldset>
   <fieldset><legend>Reminders</legend><div class="col">
     <label><input type="checkbox" id="pref-notify"> Send reminders as Windows notifications</label>
@@ -262,7 +263,7 @@
     <label><input type="checkbox" id="pref-tray"> The close button hides Whetnotes in the system tray (quit from the tray icon)</label>
     <label><input type="checkbox" id="pref-startup"> Start with Windows, in the tray</label>
   </div></fieldset>
-  <fieldset><legend>Where your notes are kept</legend><div class="col">
+  <fieldset class="desktop-only"><legend>Where your notes are kept</legend><div class="col">
     <span style="font-size:14px">On this computer, your lists and notes are in:</span>
     <code id="pref-data-path" class="pathbox"></code>
     <div id="pref-data-msg" class="notice" hidden></div>
@@ -283,21 +284,21 @@
     <p style="margin:0;font-size:14px">Write <b>[@</b> in a note to cite a source; the reference list goes at the end. Sources come from .bib files in your notes folder and any you add here (this computer only).
       <b>With Zotero:</b> install the Better BibTeX add-on, right-click your library, choose <i>Export Library…</i>, pick <i>Better BibTeX</i>, tick <i>Keep updated</i> and save. Then add that file here: Zotero keeps it up to date and Whetnotes reads the changes.</p>
     <ul id="pref-bib-list" class="code-langs"></ul>
-    <div class="row" style="margin:0"><button type="button" class="btn" id="pref-bib-add">Add a .bib file…</button><button type="button" class="btn" id="pref-bib-zotero">Check Zotero</button><span id="pref-bib-msg" style="font-size:13px"></span></div>
+    <div class="row desktop-only" style="margin:0"><button type="button" class="btn" id="pref-bib-add">Add a .bib file…</button><button type="button" class="btn" id="pref-bib-zotero">Check Zotero</button><span id="pref-bib-msg" style="font-size:13px"></span></div>
   </div></fieldset>
-  <fieldset><legend>Running code</legend><div class="col">
+  <fieldset class="desktop-only"><legend>Running code</legend><div class="col">
     <label><input type="checkbox" id="pref-coderun"> Let code blocks in notes run on this computer</label>
     <p style="margin:0;font-size:14px">A <b>▶ Run</b> button appears on Python, Java, Common Lisp, JavaScript, C, C++ and shell code blocks, and the output shows underneath. Code only runs when you click Run. It runs as you, with your permissions, just like running it in a terminal, so <b>only run code you trust</b>, especially in notes from other people. This is set separately on each computer.</p>
     <label>Stop a run after <select id="pref-codetime" style="font:inherit;font-size:14px"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label>
     <div class="row" style="margin:0"><button type="button" class="btn" id="pref-codelangs">Check what's installed</button></div>
     <ul id="pref-codelangs-list" class="code-langs" hidden></ul>
   </div></fieldset>
-  <fieldset><legend>Updates</legend><div class="col">
+  <fieldset class="desktop-only"><legend>Updates</legend><div class="col">
     <div class="row" style="margin:0"><span><b>This version:</b> <span id="pref-upd-ver"></span></span><button type="button" class="btn" id="pref-upd-check">Check now</button><button type="button" class="btn" id="pref-upd-install" hidden>Update and restart</button></div>
     <label><input type="checkbox" id="pref-upd-auto"> Check for a new version when Whetnotes starts and a few times a day</label>
     <span id="pref-upd-msg" style="font-size:13px"></span>
   </div></fieldset>
-  <p>Shortcuts: F1 user guide · F11 full screen · Ctrl+Z undo · / search. Drag the top strip to move the window and the folded corner to resize it.</p>
+  <p class="desktop-only">Shortcuts: F1 user guide · F11 full screen · Ctrl+Z undo · / search. Drag the top strip to move the window and the folded corner to resize it.</p>
   <div class="buttons"><button class="btn primary" value="ok">Done</button></div>
 </form></dialog>
 
@@ -421,17 +422,18 @@
   <div class="buttons"><button class="btn primary" value="ok" id="confirm-ok">OK</button><button class="btn" value="cancel">Cancel</button></div>
 </form></dialog>
 
-<script src="/js/core.js"></script>
-<script src="/js/render.js"></script>
-<script src="/js/notes.js"></script>
-<script src="/js/graph.js"></script>
-<script src="/js/fsrs.js"></script>
-<script src="/js/notes-more.js"></script>
-<script src="/js/commands.js"></script>
-<script src="/js/canvas.js"></script>
-<script src="/js/app.js"></script>
-<script src="/js/prefs.js"></script>
-<script src="/js/shell.js"></script>
-<script src="/js/extras.js"></script>
+<script src="js/core.js"></script>
+<script src="js/render.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/fsrs.js"></script>
+<script src="js/notes-more.js"></script>
+<script src="js/commands.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/app.js"></script>
+<script src="js/prefs.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/touch.js"></script>
 </body>
 </html>

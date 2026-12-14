@@ -1,0 +1,73 @@
+/* The landing page. Colours follow the app's default "lined paper" theme. */
+:root{
+  --desk:#ddd5c6; --paper:#fffdf6; --ink:#24221f; --soft:#4f493f; --pen:#1f3d8a; --rule:#e2d9c6; --margin:#e9a9a2; --bind:#4a3f35; --bind-ink:#f3ede2;
+  --hand:"Segoe Print","Ink Free","Bradley Hand","Comic Sans MS",cursive;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --ui:"Segoe UI",system-ui,-apple-system,sans-serif; --mono:Consolas,"Cascadia Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.6 var(--ui)}
+a{color:var(--pen);text-underline-offset:2px}
+:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+code{font:.9em var(--mono);background:#f1ecdf;padding:1px 5px;border-radius:4px}
+.small{font-size:.9rem;color:var(--soft)}
+
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:10px max(20px,calc((100% - 1120px)/2));background:var(--bind);color:var(--bind-ink);border-bottom:2px dashed rgba(243,237,226,.45)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--bind-ink);text-decoration:none;font:700 1.5rem var(--hand)}
+.brand img{border-radius:8px}
+.top nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.top nav a{color:var(--bind-ink)}
+.top nav a.pill{background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;padding:6px 14px;border-radius:7px 9px 7px 10px;border:1.5px solid var(--ink)}
+
+main{max-width:1160px;margin:0 auto;padding:28px 20px 10px}
+section{margin:0 0 28px;scroll-margin-top:84px}
+
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center;padding:24px 0 12px}
+h1,h2,h3{font-family:var(--serif);line-height:1.2}
+h1{font:700 clamp(2rem,4vw,3rem)/1.15 var(--hand);margin:0 0 16px}
+h2{font:700 2rem var(--hand);margin:0 0 14px}
+h3{font-size:1.2rem;margin:18px 0 6px}
+.lead{font-size:1.15rem}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 12px}
+
+.btn{display:inline-block;text-decoration:none;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:7px 9px 7px 10px;
+  padding:10px 18px;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+
+.shot{margin:0}
+.shot img{display:block;width:100%;height:auto;border-radius:6px;border:1.5px solid var(--ink);box-shadow:0 10px 28px rgba(40,30,20,.25)}
+
+/* sheets of lined paper with a red margin, like the app */
+.paper{background:var(--paper);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 12px 30px rgba(60,45,30,.12);
+  padding:30px 36px 30px 64px;position:relative;
+  background-image:linear-gradient(90deg,transparent 40px,var(--margin) 40px,var(--margin) 41.5px,transparent 41.5px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 32px}
+.grid.three{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.grid article{border-top:1.5px solid var(--rule);padding-top:4px}
+.grid article p{margin:6px 0}
+ul{padding-left:22px}
+li{margin:6px 0}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:36px;align-items:start}
+.phones{display:flex;gap:16px;position:sticky;top:90px}
+.phones img{width:200px;height:auto;border-radius:22px;border:6px solid var(--ink);box-shadow:0 10px 24px rgba(40,30,20,.25)}
+
+footer{max-width:1160px;margin:0 auto;padding:6px 20px 40px;color:var(--soft)}
+footer a{color:var(--ink)}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .phones{position:static;justify-content:center}
+  .phones img{flex:1 1 0;min-width:0;max-width:200px;width:auto}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .top nav a:not(.pill){display:none}
+  main{padding:16px 12px}
+  .paper{padding:22px 18px 22px 40px;background-image:linear-gradient(90deg,transparent 24px,var(--margin) 24px,var(--margin) 25.5px,transparent 25.5px)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:hover{transform:none}}

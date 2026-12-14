@@ -1,0 +1,45 @@
+# Builds the website (the landing page in site/ and the online version of Whetnotes in app/) and publishes it with
+# GitHub Pages. Needs Settings › Pages › Source set to "GitHub Actions". Build it yourself with:  python web/build.py _site
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "web/**", "js/**", "css/**", "vendor/**", "index.html", "Guide.html", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Build
+        run: python web/build.py _site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

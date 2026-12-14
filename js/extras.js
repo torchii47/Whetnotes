@@ -196,7 +196,7 @@ function mermaidHTML(src){
 async function drawMermaid(){
   if (!document.querySelector(".mermaid-block.pending")) return;
   if (!window.mermaid){
-    mmd.loading ||= new Promise(res => { const el = document.createElement("script"); el.src = "/vendor/mermaid/mermaid.min.js"; el.onload = () => res(true); el.onerror = () => res(false); document.head.append(el); });
+    mmd.loading ||= new Promise(res => { const el = document.createElement("script"); el.src = "vendor/mermaid/mermaid.min.js"; el.onload = () => res(true); el.onerror = () => res(false); document.head.append(el); });
     if (!await mmd.loading){ document.querySelectorAll(".mermaid-block.pending .mmd-note").forEach(n => n.textContent = "The diagram library didn't load."); return; }
   }
   const dark = isDarkTheme();
@@ -443,14 +443,14 @@ async function addPropertyAsk(){
 /* ================= bookmarks (notes, headings, searches, folders, groups) ================= */
 async function loadBookmarks(){
   try {
-    const r = await api("GET", "/api/bookmarks");
+    const r = await api("GET", "api/bookmarks");
     state.bookmarks = r.items || [];
     if (r.missing && prefs.starred?.length){ state.bookmarks = prefs.starred.map(f => ({type:"file", path:f})); saveBookmarks(); }
   } catch { state.bookmarks ||= []; }
   if (state.view === "notes"){ delete $("#sheet").dataset.key; render(); }
 }
 let bmTimer;
-function saveBookmarks(){ clearTimeout(bmTimer); bmTimer = setTimeout(() => api("PUT", "/api/bookmarks", {items:state.bookmarks}).catch(() => toast("Could not save the bookmarks.")), 200); }
+function saveBookmarks(){ clearTimeout(bmTimer); bmTimer = setTimeout(() => api("PUT", "api/bookmarks", {items:state.bookmarks}).catch(() => toast("Could not save the bookmarks.")), 200); }
 function bmWalk(fn, list = state.bookmarks || [], path = ""){ list.forEach((b, i) => { const id = path ? path + "." + i : String(i); fn(b, id, list, i); if (b.type === "group") bmWalk(fn, b.items || [], id); }); }
 function bmGet(id){ let list = state.bookmarks || [], b = null; for (const k of String(id).split(".")){ b = list[+k]; if (!b) return {}; list = b.items || []; } const parts = String(id).split("."), i = +parts.pop(); return {b, parent:parts.length ? bmGet(parts.join(".")).b.items : state.bookmarks, i}; }
 function bmHasFile(f){ let on = false; bmWalk(b => { if (b.type === "file" && b.path === f && !b.subpath) on = true; }); return on; }
@@ -828,7 +828,7 @@ async function runClip(){
   if (!/^https?:\/\//i.test(url)){ $("#clip-status").textContent = "Give a web address starting with http:// or https://"; $("#clip-url").focus(); return; }
   $("#clip-status").textContent = "Getting the page…"; $("#clip-ok").disabled = true;
   try {
-    const r = await api("POST", "/api/clip", {url});
+    const r = await api("POST", "api/clip", {url});
     const title = oneLine(r.title).replace(/[\\/:*?"<>|]/g, "-").slice(0, 100) || "Clipped page";
     const text = `---\nsource: ${r.url}\nsite: ${r.site}\nclipped: ${todayIso()}\ntags: [clipping]\n---\n# ${oneLine(r.title)}\n\n${r.markdown}`;
     settings.clipFolder = folder; saveSettings(false);
@@ -839,11 +839,11 @@ async function runClip(){
 }
 
 /* ================= vaults ================= */
-async function loadVaults(){ try { const r = await api("GET", "/api/vaults"); state.vaults = r.vaults; state.vault = r.vault; } catch { state.vaults = [{name:"Notes", main:true}]; state.vault = "Notes"; } }
+async function loadVaults(){ try { const r = await api("GET", "api/vaults"); state.vaults = r.vaults; state.vault = r.vault; } catch { state.vaults = [{name:"Notes", main:true}]; state.vault = "Notes"; } }
 async function vaultSwitch(name){
   if (name === state.vault) return;
   await Promise.all([...state.notes, ...(state.canvases || [])].map(flushNote));
-  try { await api("POST", "/api/vaults", {action:"switch", name}); } catch (e){ toast(e.message || "Could not switch."); return; }
+  try { await api("POST", "api/vaults", {action:"switch", name}); } catch (e){ toast(e.message || "Could not switch."); return; }
   prefs.tabs = []; prefs.tabAt = 0; if (prefs.pane2) prefs.pane2.file = null; prefs.note = null; savePrefs();
   location.reload();
 }
@@ -851,7 +851,7 @@ async function vaultNew(){
   const v = await ask({title:"New vault", text:"", textLabel:"Name", ok:"Make it",
     note:"A vault is a separate notes folder, with its own notes, attachments, templates and bookmarks. New vaults go in the vaults folder beside the notes folder, so Git and OneDrive sync them too. Lists stay shared."});
   if (!v?.text) return;
-  try { await api("POST", "/api/vaults", {action:"create", name:v.text}); await loadVaults(); vaultSwitch(v.text); } catch (e){ toast(e.message || "Could not make the vault."); }
+  try { await api("POST", "api/vaults", {action:"create", name:v.text}); await loadVaults(); vaultSwitch(v.text); } catch (e){ toast(e.message || "Could not make the vault."); }
 }
 async function vaultAdd(){
   let path = null;
@@ -859,7 +859,7 @@ async function vaultAdd(){
   if (!path){ const v = await ask({title:"Open a folder as a vault", text:"", textLabel:"The folder's full path, e.g. C:\\Users\\me\\Documents\\Old notes", ok:"Next"}); if (!v?.text) return; path = v.text; }
   const n = await ask({title:"Name the vault", text:path.split(/[\\/]/).filter(Boolean).pop() || "", textLabel:"Name", ok:"Add"});
   if (!n?.text) return;
-  try { await api("POST", "/api/vaults", {action:"add", name:n.text, path}); await loadVaults(); vaultSwitch(n.text); } catch (e){ toast(e.message || "Could not add the folder."); }
+  try { await api("POST", "api/vaults", {action:"add", name:n.text, path}); await loadVaults(); vaultSwitch(n.text); } catch (e){ toast(e.message || "Could not add the folder."); }
 }
 async function vaultRemove(){
   const others = (state.vaults || []).filter(v => !v.main);
@@ -867,7 +867,7 @@ async function vaultRemove(){
   const v = await ask({title:"Forget a vault", choice:{label:"Vault", options:others.map(x => [x.name, x.name]), value:others[0].name}, ok:"Forget it",
     note:"Only takes it off this list. The folder and its notes stay where they are."});
   if (!v) return;
-  try { const r = await api("POST", "/api/vaults", {action:"remove", name:v.choice}); if (r.vault !== state.vault) location.reload(); else { await loadVaults(); render(); } } catch { toast("Could not remove it."); }
+  try { const r = await api("POST", "api/vaults", {action:"remove", name:v.choice}); if (r.vault !== state.vault) location.reload(); else { await loadVaults(); render(); } } catch { toast("Could not remove it."); }
 }
 function vaultMenu(at){
   openMenu(at, [{label:"Vaults (separate notes folders)"}, ...(state.vaults || []).map(v => ({label:`${v.name === state.vault ? "✓ " : "    "}${v.name}`, run:() => vaultSwitch(v.name)})), "-",
@@ -1000,7 +1000,7 @@ async function extractSelection(){
   try {
     let body = S.text.replace(/^\n+|\s+$/g, "") + "\n";
     const hm = body.match(/^#{1,6}\s+(.+)\n/); if (hm && oneLine(hm[1]) === v.text) body = body.slice(hm[0].length).replace(/^\n+/, "");
-    const r = await api("POST", "/api/notes", {title:v.text, text:body, folder:v.folder});
+    const r = await api("POST", "api/notes", {title:v.text, text:body, folder:v.folder});
     state.notes.push({file:r.file, mtime:r.mtime, text:body, timer:null, saving:null, again:false});
     const name = stem(r.file), leave = v.choice === "link" ? `[[${name}]]` : v.choice === "embed" ? `![[${name}]]` : "";
     N.text = N.text.slice(0, S.from) + leave + N.text.slice(S.to); noteSel = null;
@@ -1022,7 +1022,7 @@ async function mergeNote(){
   T.text = T.text.replace(/\s*$/, "") + `\n\n## ${stem(N.file)}\n\n` + body + "\n";
   if (props.tags){ const add = [...noteTags(N.text)].filter(t => !noteTags(T.text).has(t)); if (add.length) T.text = setProp(T.text, "tags", `[${[...noteTags(T.text), ...add].join(", ")}]`); }
   queueNoteSave(T); await flushNote(T);
-  try { await api("POST", "/api/delete", {kind:"notes", file:N.file}); } catch { toast("Merged, but could not move the old note to the bin."); }
+  try { await api("POST", "api/delete", {kind:"notes", file:N.file}); } catch { toast("Merged, but could not move the old note to the bin."); }
   state.notes = state.notes.filter(n => n !== N);
   updateLinks(stem(N.file), stem(T.file));
   openNote(T.file); toast(`Merged into “${stem(T.file)}”.`);
@@ -1033,7 +1033,7 @@ async function importNotes(files, folder){
   let n = 0;
   for (const f of files){
     const canvas = /\.canvas$/i.test(f.name), title = f.name.replace(/\.(md|markdown|canvas)$/i, "");
-    try { await api("POST", "/api/notes", {title, text:await f.text(), folder, ext:canvas ? "canvas" : undefined}); n++; } catch { toast(`Could not add “${f.name}”.`); }
+    try { await api("POST", "api/notes", {title, text:await f.text(), folder, ext:canvas ? "canvas" : undefined}); n++; } catch { toast(`Could not add “${f.name}”.`); }
   }
   if (n){ await refresh(true); toast(`Added ${n} note${n === 1 ? "" : "s"}${folder ? " to " + folder.replace(/\//g, " / ") : ""}.`); }
 }
@@ -1315,7 +1315,7 @@ function applyCustomTheme(entry){
   st.textContent = themeCSS(T, "body[data-theme=custom]");
   document.body.dataset.dark = luminance(T.colours.paper) < .2 ? "1" : "0";
 }
-async function loadThemes(){ try { const r = await api("GET", "/api/themes"); state.themes = r.themes || []; state.themeSyncFolder = r.syncFolder; } catch { state.themes ||= []; } }
+async function loadThemes(){ try { const r = await api("GET", "api/themes"); state.themes = r.themes || []; state.themeSyncFolder = r.syncFolder; } catch { state.themes ||= []; } }
 function useTheme(key){
   const C = customTheme(key);
   if (C && !C.synced){ settings.localTheme = key; }
@@ -1383,7 +1383,7 @@ function tdPreview(){
 }
 async function openThemeDesigner(start){
   await loadLibs().catch(() => {});
-  if (!td.fonts){ try { td.fonts = (await api("GET", "/api/fonts")).fonts; } catch { td.fonts = []; } }
+  if (!td.fonts){ try { td.fonts = (await api("GET", "api/fonts")).fonts; } catch { td.fonts = []; } }
   const cur = customTheme(themeKey());
   td.T = themeClean(start || (cur ? cur.theme : themeFromBase(THEMES.some(t => t.key === settings.theme) ? settings.theme : "paper")));
   td.old = start ? null : cur ? cur.name : null;
@@ -1410,7 +1410,7 @@ async function tdSave(){
   if (!name){ $("#td-msg").textContent = "Give the theme a name first."; $("#td-name").focus(); return; }
   if (name !== td.old && (state.themes || []).some(t => t.name === name) && !await confirmBox("Replace the theme?", `There is already a theme called “${name}”. Replace it with this one?`, "Replace")) return;
   td.T.name = name;
-  try { await api("POST", "/api/themes", {theme:themeClean(td.T), synced:$("#td-sync").checked, oldName:td.old}); }
+  try { await api("POST", "api/themes", {theme:themeClean(td.T), synced:$("#td-sync").checked, oldName:td.old}); }
   catch (e){ $("#td-msg").textContent = e.message || "Could not save the theme."; return; }
   await loadThemes(); useTheme("custom:" + name);
   $("#dlg-theme").close(); if ($("#dlg-prefs").open) prefThemes();
@@ -1432,7 +1432,7 @@ function importTheme(){
 }
 async function deleteTheme(name){
   if (!await confirmBox("Delete the theme?", `Delete “${name}”? This can't be undone, so export it first if you might want it again.`, "Delete")) return;
-  try { await api("POST", "/api/themes-delete", {name}); } catch { toast("Could not delete the theme."); return; }
+  try { await api("POST", "api/themes-delete", {name}); } catch { toast("Could not delete the theme."); return; }
   const was = themeKey() === "custom:" + name;
   await loadThemes();
   if (was){ settings.localTheme = ""; if (settings.theme === "custom:" + name) settings.theme = "paper"; applySettings(); saveSettings(); }
@@ -1549,7 +1549,7 @@ function prefThemes(){
 async function quitApp(){
   state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n));
   for (let i = 0; i < 60 && busy(); i++) await new Promise(r => setTimeout(r, 50));
-  try { await api("POST", "/api/quit", {}); } catch { toast("Could not stop Whetnotes."); return; }
+  try { await api("POST", "api/quit", {}); } catch { toast("Could not stop Whetnotes."); return; }
   document.body.innerHTML = `<main style="max-width:520px;margin:20vh auto;font:18px/1.5 var(--serif);text-align:center"><h1 style="font-family:var(--hand)">Whetnotes has stopped</h1><p>Everything is saved. You can close this tab.</p></main>`;
 }
 addEventListener("beforeunload", e => { if (busy()){ state.lists.forEach(l => l.timer && save(l)); state.notes.forEach(n => n.timer && saveNote(n)); e.preventDefault(); } });

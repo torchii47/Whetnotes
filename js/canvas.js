@@ -119,7 +119,7 @@ function cvNodeHTML(n){
     body = `<div class="cv-body note-read">${mdHTML(n.text || "", {inner:true, embed:true, depth:1}) || `<p class="md-empty">Empty card. Double-click to write.</p>`}</div>`;
     label = "Text card: " + plainText(String(n.text || "").split("\n")[0] || "empty");
   } else if (n.type === "file" && IMG_EXT.test(n.file || "")){
-    body = `<img class="cv-img" src="/attachments/${encodeURIComponent(String(n.file).split("/").pop())}" alt="${esc(String(n.file).split("/").pop())}" draggable="false">`;
+    body = `<img class="cv-img" src="attachments/${encodeURIComponent(String(n.file).split("/").pop())}" alt="${esc(String(n.file).split("/").pop())}" draggable="false">`;
     label = "Image " + n.file;
   } else if (n.type === "file" && isAttachment(n.file)){
     body = `<div class="cv-body">${attachmentHTML(String(n.file).split("/").pop())}</div>`;
@@ -481,7 +481,7 @@ async function newCanvas(folder){
   if (!v?.text) return;
   const text = JSON.stringify({nodes:[], edges:[]}, null, "\t");
   try {
-    const r = await api("POST", "/api/notes", {title:v.text, text, folder:v.folder, ext:"canvas"});
+    const r = await api("POST", "api/notes", {title:v.text, text, folder:v.folder, ext:"canvas"});
     (state.canvases ||= []).push({file:r.file, mtime:r.mtime, text, timer:null, saving:null, again:false});
     if (lp.open) lpClose(false);
     setView("notes"); state.note = prefs.note = r.file; savePrefs(); delete $("#sheet").dataset.key; render();
@@ -493,12 +493,12 @@ function canvasMenu(anchor){
     {label:"Rename", run:editNoteTitle},
     {label:"Move to folder…", run:async () => { const v = await ask({title:`Move “${stem(C.file)}”`, folder:noteFolder(C.file), folderLabel:"Move to", ok:"Move"}); if (v) moveNote(C.file, v.folder); }},
     {label:"Fit everything in view", run:cvFit},
-    {label:"Show in folder", run:() => api("POST", "/api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))},
+    {label:"Show in folder", run:() => api("POST", "api/open-folder", {kind:"notes"}).catch(() => toast("Could not open the folder."))},
     "-",
     {label:"Delete canvas…", danger:true, run:async () => {
       if (!await confirmBox("Delete this canvas?", `“${stem(C.file)}” goes to notes\\_bin. The notes on it are not deleted.`, "Delete")) return;
       await flushNote(C);
-      try { await api("POST", "/api/delete", {kind:"notes", file:C.file}); } catch { toast("Could not delete the canvas."); return; }
+      try { await api("POST", "api/delete", {kind:"notes", file:C.file}); } catch { toast("Could not delete the canvas."); return; }
       state.canvases = state.canvases.filter(c => c !== C); state.note = null; cv.C = null; render();
     }},
   ]);
@@ -545,7 +545,7 @@ async function linkedNote(L, id){
   const f = findEntry(L.doc, id); if (!f) return;
   const title = plainText(f.e.text).replace(TAG, "$1").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || "Note";
   try {
-    const r = await api("POST", "/api/notes", {title, text:`From the checklist [[${L.doc.title}]]\n\n`});
+    const r = await api("POST", "api/notes", {title, text:`From the checklist [[${L.doc.title}]]\n\n`});
     state.notes.push({file:r.file, mtime:r.mtime, text:`From the checklist [[${L.doc.title}]]\n\n`, timer:null, saving:null, again:false});
     mutate(() => f.e.text = `${f.e.text} [[${stem(r.file)}]]`, L);
     if (lp.open) lpClose(false);

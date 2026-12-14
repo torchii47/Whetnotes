@@ -927,3 +927,49 @@ dialog.theme-dlg{max-width:min(1180px,97vw)}
 .code-out-text .o-info{font-family:var(--ui);margin:2px 0}
 .code-langs{margin:0;padding-left:18px;font-size:14px}
 #print-area .note-print .code-run,#print-area .note-print .code-out-clear{display:none}
+
+/* ================= phones and narrow windows: the side bar is a drawer (js/touch.js) ================= */
+#wb-menu{display:none}
+#side-scrim{display:none}
+#topbar{padding-top:env(safe-area-inset-top);height:calc(46px + env(safe-area-inset-top))}
+@media (max-width:700px){
+  #wb-menu{display:grid;margin-right:2px}
+  #wb-mini,#wb-full{display:none}
+  #topbar .brand{font-size:19px}
+  #side{position:fixed;z-index:46;top:calc(46px + env(safe-area-inset-top));bottom:0;left:0;width:min(330px,86vw);
+    padding:16px 12px calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    background:var(--desk) var(--noise);box-shadow:8px 0 24px -10px rgba(0,0,0,.5);transform:translateX(-106%);transition:transform .2s ease-out;visibility:hidden}
+  body.side-open #side{transform:none;visibility:visible}
+  body.side-open #side-scrim{display:block;position:fixed;z-index:45;inset:calc(46px + env(safe-area-inset-top)) 0 0 0;background:rgba(30,20,10,.4)}
+  #cards{padding:8px 6px 16px 2px}
+  #bar{flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #bar::-webkit-scrollbar{display:none}
+  #bar>*{flex:none}
+  #bar .grow{display:none}
+  .search{min-width:0;width:150px}
+  #tagbar{padding:0 12px 4px}
+  .wrap{padding:4px 6px calc(60px + env(safe-area-inset-bottom))}
+  .sheet{padding:26px 14px 44px 34px}
+  .sheet::after{left:24px}
+  .holes{display:none}
+  .sheet-head{grid-template-columns:1fr}
+  .item{grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px}      /* the drag handle is hidden, so one column fewer */
+  .item .handle{display:none}
+  dialog,dialog.small{max-width:calc(100vw - 12px)}
+  .dlg{padding:18px 16px 16px;max-height:calc(100dvh - 24px);overflow-y:auto}
+  .themes{grid-template-columns:repeat(3,1fr)}
+  #menu{min-width:0;max-width:calc(100vw - 16px)}
+  .notes-layout{gap:12px}
+  .notes-layout>.tree-toggle{display:inline-block;justify-self:start}
+  body:not(.tree-shown) .notes-layout>.note-tree{display:none}
+  [data-act="note-view"][data-mode="split"]{display:none}
+}
+.tree-toggle{display:none}
+.web .vault-btn{display:none}
+@media (pointer:coarse){
+  .btn,.wb{min-height:38px}
+  #menu button.mi{padding:11px 14px;font-size:15px}
+  input,select,textarea,.search input{font-size:16px}       /* stops iPhone zooming in on a text box */
+  .item,.card,.cal-chip,#cards{-webkit-touch-callout:none}
+  .item .text:not([contenteditable]),.card{-webkit-user-select:none;user-select:none}
+}

@@ -83,7 +83,7 @@ const ICON_FOLDER_S = `<svg class="list-folder-ic" width="16" height="16" viewBo
 async function moveList(L, folder, create){
   await flush(L);
   try {
-    const r = await api("POST", "/api/list-move", {file:L.file, folder, create:!!create});
+    const r = await api("POST", "api/list-move", {file:L.file, folder, create:!!create});
     if (r.file !== L.file){
       for (const p of [prefs.collapsed, prefs.hide]) if (L.file in p){ p[r.file] = p[L.file]; delete p[L.file]; }
       if (state.current === L.file) state.current = prefs.current = r.file;
@@ -110,13 +110,13 @@ async function listFolderMenu(anchor, path){
     {label:"+ New list in this folder", run:() => newList(path)},
     {label:"+ New folder inside…", run:async () => {
       const v = await ask({title:"New folder", text:"", textLabel:"Name", ok:"Create"}); if (!v?.text) return;
-      try { await api("POST", "/api/list-folder", {action:"create", folder:path, name:v.text}); await refresh(true); } catch (e){ toast("Could not make the folder: " + e.message); }
+      try { await api("POST", "api/list-folder", {action:"create", folder:path, name:v.text}); await refresh(true); } catch (e){ toast("Could not make the folder: " + e.message); }
     }},
     {label:"Rename folder…", run:async () => {
       const v = await ask({title:"Rename folder", text:path.split("/").pop(), textLabel:"Name", ok:"Rename"}); if (!v?.text) return;
       try {
         await Promise.all(state.lists.map(flush));
-        const r = await api("POST", "/api/list-folder", {action:"rename", folder:path, name:v.text});
+        const r = await api("POST", "api/list-folder", {action:"rename", folder:path, name:v.text});
         for (const L of state.lists) if (L.file.startsWith(path + "/")){ const nf = r.folder + L.file.slice(path.length); if (state.current === L.file) state.current = prefs.current = nf; L.file = nf; }
         savePrefs(); await refresh(true);
       } catch (e){ toast("Could not rename the folder: " + e.message); }
@@ -124,13 +124,13 @@ async function listFolderMenu(anchor, path){
     {label:"Export this folder (.zip)", run:() => exportZip("lists", path)},
     "-",
     {label:"Delete folder (only if empty)", danger:true, run:async () => {
-      try { await api("POST", "/api/list-folder", {action:"delete", folder:path}); await refresh(true); toast("Folder deleted."); } catch (e){ toast(e.message); }
+      try { await api("POST", "api/list-folder", {action:"delete", folder:path}); await refresh(true); toast("Folder deleted."); } catch (e){ toast(e.message); }
     }},
   ]);
 }
 async function newListFolder(){
   const v = await ask({title:"New folder for checklists", text:"", textLabel:"Name", ok:"Create"}); if (!v?.text) return;
-  try { await api("POST", "/api/list-folder", {action:"create", folder:"", name:v.text}); await refresh(true); toast("Folder made. Drag lists onto it, or use Move to folder."); }
+  try { await api("POST", "api/list-folder", {action:"create", folder:"", name:v.text}); await refresh(true); toast("Folder made. Drag lists onto it, or use Move to folder."); }
   catch (e){ toast("Could not make the folder: " + e.message); }
 }
 /* {{date}}, {{date+7}}, {{time}} and {{title}} in list templates */
@@ -376,14 +376,14 @@ function addGhosts(map, start, end){
   }
 }
 async function loadEvents(){
-  try { const r = await api("GET", "/api/events"); state.events = r.events || []; state.eventsAt = Date.now(); return true; } catch { return false; }
+  try { const r = await api("GET", "api/events"); state.events = r.events || []; state.eventsAt = Date.now(); return true; } catch { return false; }
 }
 const eventsOn = d => state.events.filter(e => e.start <= d && d <= e.end);
 const TERMS_START = "# Term dates\n\nOne line per holiday, closure or event. Dates are written YYYY-MM-DD.\nThey show on the Whetnotes calendar. .ics files saved in this folder show too.\n\n<!-- Examples: remove these comment marks and change the dates to your own.\n- 2026-12-21 to 2027-01-01 Christmas holiday\n- 2027-01-04 Staff training day\n-->\n";
 async function openTerms(){
   let file = null, text = TERMS_START, mt = null;
   try {
-    const r = await api("GET", "/api/files/calendars");
+    const r = await api("GET", "api/files/calendars");
     const f = r.files.find(x => x.file.toLowerCase() === "term dates.md") || r.files[0];
     if (f){ file = f.file; text = f.text; mt = f.mtime; }
   } catch {}
@@ -391,15 +391,15 @@ async function openTerms(){
     if (v !== "ok") return;
     const t = $("#terms-text").value.replace(/\r\n?/g, "\n");
     try {
-      if (file) await api("PUT", "/api/calendars/" + encodeURIComponent(file), {text:t, mtime:mt});
-      else await api("POST", "/api/files/calendars", {title:"Term dates", text:t, kind:"calendars"});
+      if (file) await api("PUT", "api/calendars/" + encodeURIComponent(file), {text:t, mtime:mt});
+      else await api("POST", "api/files/calendars", {title:"Term dates", text:t, kind:"calendars"});
       await loadEvents(); render(); toast("Term dates saved.");
     } catch (e){ toast(e.status === 409 ? "The file was changed in another program. Open it again to see the changes." : "Could not save the term dates."); }
   });
 }
 async function openOutlook(){
   let url = `${location.origin}/calendar.ics`;
-  try { url = (await api("GET", "/api/shell")).feed || url; } catch {}
+  try { url = (await api("GET", "api/shell")).feed || url; } catch {}
   dialog("#dlg-outlook", () => { $("#feed-url").value = url; }, () => {});
 }
 function calAdd(){
